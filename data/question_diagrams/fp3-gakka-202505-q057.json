@@ -1,0 +1,71 @@
+{
+  "type": "fp_materials",
+  "sections": [
+    {
+      "type": "family_tree",
+      "layout": "svg",
+      "title": "親族関係図",
+      "view_w": 460,
+      "view_h": 180,
+      "footnotes": [],
+      "nodes": [
+        {
+          "id": "c",
+          "name": "父Ｃさん",
+          "x": 110,
+          "y": 18
+        },
+        {
+          "id": "d",
+          "name": "母Ｄさん",
+          "deceased": true,
+          "x": 280,
+          "y": 10
+        },
+        {
+          "id": "e",
+          "name": "妹Ｅさん",
+          "x": 40,
+          "y": 120
+        },
+        {
+          "id": "a",
+          "name": "Ａさん",
+          "role": "decedent",
+          "sub": "（被相続人）",
+          "x": 200,
+          "y": 110
+        },
+        {
+          "id": "b",
+          "name": "妻Ｂさん",
+          "x": 350,
+          "y": 120
+        }
+      ],
+      "edges": [
+        {
+          "type": "marriage",
+          "a": "c",
+          "b": "d"
+        },
+        {
+          "type": "parent_bus",
+          "from": [
+            "c",
+            "d"
+          ],
+          "to": [
+            "e",
+            "a"
+          ]
+        },
+        {
+          "type": "marriage",
+          "a": "a",
+          "b": "b"
+        }
+      ]
+    }
+  ]
+}

@@ -16,6 +16,7 @@ for f in \
   site-config.js \
   site-pages.css \
   site-theme.css \
+  q-materials.css \
   seo-editorial.css \
   site-q-index.js \
   site-terms-index.js \

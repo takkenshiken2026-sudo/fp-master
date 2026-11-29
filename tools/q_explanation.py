@@ -1212,10 +1212,90 @@ def build_choice_commentary(page: dict, row: dict) -> list[tuple[int, str, str]]
     return items
 
 
-def build_explanation_html(page: dict, row: dict) -> str:
+def is_reviewed_row(row: dict, *, ichimon: bool = False) -> bool:
+    """人手で正誤検証・執筆した解説か（正解の理由と覚え方が両方入っている行）。
+
+    該当行は推論による補完・要約・重複除去を行わず、書かれた内容をそのまま表示する。
+    """
+    if not norm(row.get("explanation_correct")) or not norm(row.get("explanation_point")):
+        return False
+    if ichimon:
+        return bool(norm(row.get("explanation_opposite")))
+    return bool(norm(row.get("explanation_choices")))
+
+
+def build_reviewed_explanation_html(page: dict, row: dict) -> str:
+    """検証済み解説（正解の理由・ほかの選択肢・覚え方）をそのまま描画する。"""
+    correct_body = norm(row.get("explanation_correct"))
+    point = norm(row.get("explanation_point"))
+    notes = parse_explanation_choices(norm(row.get("explanation_choices")))
+    correct_indices = correct_choice_indices(page.get("correct"))
+    opts = page.get("opts") or []
+    parts: list[str] = ['<div class="q-exp">']
+    parts.append(
+        '<section class="q-exp-section" aria-labelledby="q-exp-correct-h">'
+        '<h3 id="q-exp-correct-h" class="q-exp-h3">正解の理由</h3>'
+        f"<p>{text_to_html(correct_body)}</p></section>"
+    )
+    items: list[str] = []
+    for i, opt in enumerate(opts, start=1):
+        if i in correct_indices or not notes.get(i):
+            continue
+        items.append(
+            '<li class="q-exp-choice-item">'
+            '<p class="q-exp-choice-head">'
+            f'<span class="q-exp-choice-num">（{i}）</span>'
+            f'<span class="q-exp-choice-text">{html.escape(norm(opt))}</span></p>'
+            f'<p class="q-exp-choice-note">{text_to_html(notes[i])}</p></li>'
+        )
+    if items:
+        parts.append(
+            '<section class="q-exp-section" aria-labelledby="q-exp-wrong-h">'
+            '<h3 id="q-exp-wrong-h" class="q-exp-h3">ほかの選択肢</h3>'
+            f'<ul class="q-exp-choice-list">{"".join(items)}</ul></section>'
+        )
+    parts.append(
+        '<section class="q-exp-section" aria-labelledby="q-exp-point-h">'
+        '<h3 id="q-exp-point-h" class="q-exp-h3">覚え方・注意点</h3>'
+        f"<p>{text_to_html(point)}</p></section>"
+    )
+    parts.append("</div>")
+    return "\n    ".join(parts)
+
+
+def build_reviewed_ichimon_explanation_html(page: dict, row: dict) -> str:
+    """検証済みの一問一答解説（正解の理由・誤りやすい点・覚え方）をそのまま描画する。"""
+    is_true = _ichimon_answer_is_true(page)
+    ans = "○" if is_true else "×"
+    truth = "正しい" if is_true else "誤っている"
+    parts: list[str] = ['<div class="q-exp">']
+    parts.append(
+        '<section class="q-exp-section" aria-labelledby="q-exp-correct-h">'
+        '<h3 id="q-exp-correct-h" class="q-exp-h3">正解の理由</h3>'
+        f'<p class="q-exp-correct-opt">設問文は<strong>{truth}</strong>記述のため、答えは '
+        f'<strong class="q-marubatsu">{html.escape(ans)}</strong> です。</p>'
+        f"<p>{text_to_html(norm(row.get('explanation_correct')))}</p></section>"
+    )
+    parts.append(
+        '<section class="q-exp-section" aria-labelledby="q-exp-opposite-h">'
+        '<h3 id="q-exp-opposite-h" class="q-exp-h3">間違えやすいポイント</h3>'
+        f"<p>{text_to_html(norm(row.get('explanation_opposite')))}</p></section>"
+    )
+    parts.append(
+        '<section class="q-exp-section" aria-labelledby="q-exp-point-h">'
+        '<h3 id="q-exp-point-h" class="q-exp-h3">覚え方・注意点</h3>'
+        f"<p>{text_to_html(norm(row.get('explanation_point')))}</p></section>"
+    )
+    parts.append("</div>")
+    return "\n    ".join(parts)
+
+
+def build_explanation_html(page: dict, row: dict, *, verbatim: bool = False) -> str:
     base = norm(row.get("explanation")) or "（解説は未入力です。）"
     if page.get("is_invalidated") or page.get("correct") is None:
         return f'<div class="q-exp"><p>{text_to_html(base)}</p></div>'
+    if verbatim and is_reviewed_row(row):
+        return build_reviewed_explanation_html(page, row)
 
     mode = _extended_question_mode(page, row)
     if mode == "combination":
@@ -1389,8 +1469,10 @@ def infer_ichimon_opposite_note(page: dict, row: dict) -> str:
     return dedupe_prose("\n\n".join(parts))
 
 
-def build_ichimon_explanation_html(page: dict, row: dict) -> str:
+def build_ichimon_explanation_html(page: dict, row: dict, *, verbatim: bool = False) -> str:
     """一問一答 — 正解の理由・もう一方の記号のみ。"""
+    if verbatim and is_reviewed_row(row, ichimon=True):
+        return build_reviewed_ichimon_explanation_html(page, row)
     statement = norm(page.get("statement") or row.get("question"))
     is_true = _ichimon_answer_is_true(page)
     ans = "○" if is_true else "×"

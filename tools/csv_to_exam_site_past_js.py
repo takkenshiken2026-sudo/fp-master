@@ -94,7 +94,7 @@ def row_to_obj(row: dict, line_no: int) -> dict | None:
     exp = norm(row.get("explanation")) or "（解説は未入力です。）"
 
     qid = year * 100 + qno
-    return {
+    obj: dict = {
         "id": qid,
         "year": year,
         "num": qno,
@@ -104,6 +104,13 @@ def row_to_obj(row: dict, line_no: int) -> dict | None:
         "ans": 0 if cor is None else cor,
         "exp": exp,
     }
+    # 問題資料（表・親族関係図・土地図）。アプリ側は q.materialsHtml を問題文の下に表示する。
+    from tools.build_past_question_pages import build_materials_html
+
+    materials_html = build_materials_html(row)
+    if materials_html:
+        obj["materialsHtml"] = materials_html
+    return obj
 
 
 def level_from_tags(tags: str) -> int:

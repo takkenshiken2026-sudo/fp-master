@@ -574,7 +574,7 @@ def build_ichimon_question_html(
         ],
     )
     site_footer = site_page_footer(rel_path, current="ichimon")
-    exp_html = build_ichimon_explanation_html(page, row)
+    exp_html = build_ichimon_explanation_html(page, row, verbatim=True)
     robots_meta = ichimon_robots_meta(page["id"])
 
     return f"""<!DOCTYPE html>

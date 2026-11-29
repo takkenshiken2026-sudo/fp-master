@@ -85,16 +85,16 @@
             "class": "cf-label cf-life-label"
           },
           "",
+          "",
           {
             "text": "自動車\n購入",
             "class": "cf-event"
           },
+          "",
           {
             "text": "泰彦\n小学校入学",
             "class": "cf-event"
           },
-          "",
-          "",
           {
             "text": "変動率",
             "class": "cf-rate-nested"
@@ -212,10 +212,10 @@
             "class": "cf-label"
           },
           "",
+          "",
           "３００",
           "",
           "２０",
-          "",
           "－"
         ],
         [

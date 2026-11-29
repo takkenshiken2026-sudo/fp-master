@@ -192,7 +192,10 @@ def mc_to_past_row(
         stem = strip_embedded_materials_from_stem(stem)
         if preamble:
             if preamble_is_materials(preamble):
-                idx = preamble.find("＜")
+                # 「なお、下記＜資料＞の…」のように文中にも「＜」が現れるため、
+                # 行頭の「＜資料」見出しで切る（文中で切ると解答条件が消える）。
+                m_mat = re.search(r"(?:^|\n)\s*＜", preamble)
+                idx = m_mat.start() if m_mat else -1
                 if idx > 0:
                     stem = norm(stem) + "\n\n" + preamble[:idx].strip()
             else:
@@ -240,6 +243,45 @@ def build_diagram_manifest(jitsugi: list[dict]) -> list[dict]:
     return manifest
 
 
+# 既存 CSV で人手により検証・修正した列。再取り込みで JSON の値に戻さない。
+# （問題文は資料混入の除去・解答条件の復元、解説は正誤検証済みの書き直し、
+#   diagram_id は学科の親族関係図など JSON に無い図表を含む）
+PAST_REVIEWED_FIELDS = (
+    "stem",
+    "preamble",
+    "explanation",
+    "explanation_summary",
+    "explanation_correct",
+    "explanation_choices",
+    "explanation_point",
+    "related_links",
+    "diagram_id",
+)
+ICHIMON_REVIEWED_FIELDS = (
+    "question",
+    "explanation",
+    "explanation_summary",
+    "explanation_correct",
+    "explanation_opposite",
+    "explanation_point",
+)
+
+
+def keep_reviewed_fields(path: Path, rows: list[dict], key_cols: tuple[str, ...], fields: tuple[str, ...]) -> None:
+    """既存 CSV に値がある列は既存値を優先する（正解 correct / answer は JSON の値のまま）。"""
+    if not path.is_file():
+        return
+    with path.open(encoding="utf-8-sig", newline="") as f:
+        existing = {tuple(r.get(k, "") for k in key_cols): r for r in csv.DictReader(f)}
+    for row in rows:
+        old = existing.get(tuple(row.get(k, "") for k in key_cols))
+        if not old:
+            continue
+        for col in fields:
+            if norm(old.get(col)):
+                row[col] = old[col]
+
+
 def write_csv(path: Path, columns: list[str], rows: list[dict]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", encoding="utf-8", newline="") as f:
@@ -253,6 +295,11 @@ def main() -> int:
     parser.add_argument("--gakka", type=Path, default=DEFAULT_GAKKA)
     parser.add_argument("--jitsugi", type=Path, default=DEFAULT_JITSUGI)
     parser.add_argument("--no-copy-source", action="store_true")
+    parser.add_argument(
+        "--overwrite-reviewed",
+        action="store_true",
+        help="既存 CSV の問題文・解説・図表IDを JSON の値で上書きする（通常は指定しない）",
+    )
     args = parser.parse_args()
 
     if not args.gakka.is_file():
@@ -300,6 +347,10 @@ def main() -> int:
 
     ichimon_rows.sort(key=lambda r: r["id"])
     past_rows.sort(key=lambda r: (int(r["exam_year"]), int(r["question_no"])))
+
+    if not args.overwrite_reviewed:
+        keep_reviewed_fields(PAST_CSV, past_rows, ("exam_year", "question_no"), PAST_REVIEWED_FIELDS)
+        keep_reviewed_fields(ICHIMON_CSV, ichimon_rows, ("id",), ICHIMON_REVIEWED_FIELDS)
 
     write_csv(ICHIMON_CSV, ICHIMON_COLUMNS, ichimon_rows)
     write_csv(PAST_CSV, PAST_COLUMNS, past_rows)

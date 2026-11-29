@@ -121,6 +121,10 @@ class PublicContentValidator:
                 continue
             if re.fullmatch(r"[A-D]{3,4}", snippet):
                 continue
+            # 過去問の資料（公表問題の再現）では、金額・証券番号などの伏せ字に
+            # 「×××」「△△△－□□□□」が使われる。問題ページに限り許容する。
+            if ch in "×△□" and "q" in path.parts:
+                continue
             start = max(0, match.start() - 12)
             end = min(len(plain), match.end() + 12)
             context = plain[start:end].replace("\n", " ")
