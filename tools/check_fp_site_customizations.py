@@ -1,0 +1,150 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+FPマスター固有の修正が、ビルド生成物（q/・アプリ用JS・public_site/）に反映されているか検査する。
+
+  python3 tools/check_fp_site_customizations.py
+
+tools/fp_site_build.py の最後に実行される。1つでも欠けていれば終了コード1でビルドを止める
+（テンプレ同期で共通ファイルが上書きされ、修正が消えた状態で公開されるのを防ぐ）。
+
+検査内容:
+  1. 資料（表・図）… diagram_id がある過去問の静的ページ・アプリ用データに資料が含まれる
+  2. 検証済み解説 … 過去問・一問一答の静的ページに、書いた解説がそのまま表示されている
+  3. CSV と解説の正本（data/fp3_past_explanations/）が一致している
+  4. アプリの解説の改行保持 CSS、public_site/ への q-materials.css の配置
+"""
+
+from __future__ import annotations
+
+import csv
+import html
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+PAST_CSV = ROOT / "data" / "past_questions.csv"
+ICHIMON_CSV = ROOT / "data" / "ichimon_questions.csv"
+PAST_JS = ROOT / "exam-site-data-past.js"
+PUBLIC = ROOT / "public_site"
+
+
+def _rows(path: Path) -> list[dict]:
+    with path.open(encoding="utf-8-sig", newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def _snippet(text: str) -> str:
+    """ページ内に現れるはずの、解説冒頭の一部（HTML エスケープ後）。"""
+    first = re.split(r"[\n]", text.strip())[0]
+    return html.escape(first[:24])
+
+
+def _has_materials(diagram_id: str) -> bool:
+    """図表 JSON に表示する中身があるか（公表問題に資料がない問は sections が空）。"""
+    path = ROOT / "data" / "question_diagrams" / f"{diagram_id}.json"
+    if not path.is_file():
+        return True  # JSON が無いのは異常なので検査対象にする
+    data = json.loads(path.read_text(encoding="utf-8"))
+    return bool(data.get("sections")) if data.get("type") == "fp_materials" else True
+
+
+def main() -> int:
+    errors: list[str] = []
+
+    # --- 1. 資料 ---
+    past = _rows(PAST_CSV)
+    js = PAST_JS.read_text(encoding="utf-8")
+    js_by_id: dict[int, dict] = {}
+    m = re.search(r"const CSV_IMPORTED_QUESTIONS = \[\n(.*?)\n\];", js, re.S)
+    if m:
+        for line in m.group(1).splitlines():
+            line = line.strip().rstrip(",")
+            if line.startswith("{"):
+                o = json.loads(line)
+                js_by_id[o["id"]] = o
+    if not js_by_id:
+        errors.append("exam-site-data-past.js から問題データを読み取れません")
+    for r in past:
+        year, qno = int(r["exam_year"]), int(r["question_no"])
+        page = ROOT / f"q/past/y{year}/q{qno:02d}/index.html"
+        text = page.read_text(encoding="utf-8") if page.is_file() else ""
+        label = f"{year}年 第{qno}問"
+        if not text:
+            errors.append(f"{label}: 静的ページがありません（{page.relative_to(ROOT)}）")
+            continue
+        if r.get("diagram_id") and _has_materials(r["diagram_id"]):
+            if 'class="q-materials"' not in text:
+                errors.append(f"{label}: 静的ページに資料（表・図）が表示されていません")
+            if "q-materials.css" not in text:
+                errors.append(f"{label}: 静的ページが q-materials.css を読み込んでいません")
+            if js_by_id and not js_by_id.get(year * 100 + qno, {}).get("materialsHtml"):
+                errors.append(f"{label}: アプリ用データに資料（materialsHtml）がありません")
+        # --- 2. 検証済み解説（過去問） ---
+        if r.get("explanation_correct") and r.get("explanation_point"):
+            if "覚え方・注意点" not in text or _snippet(r["explanation_correct"]) not in text:
+                errors.append(f"{label}: 検証済みの解説がそのまま表示されていません")
+
+    for r in _rows(ICHIMON_CSV):
+        if not (r.get("explanation_correct") and r.get("explanation_opposite") and r.get("explanation_point")):
+            continue
+        y, mm, n = r["id"].split("-")
+        page = ROOT / f"q/ichimon/y{y}/i{mm}-{n}/index.html"
+        text = page.read_text(encoding="utf-8") if page.is_file() else ""
+        if not text:
+            errors.append(f"一問一答 {r['id']}: 静的ページがありません")
+        elif "間違えやすいポイント" not in text or _snippet(r["explanation_correct"]) not in text:
+            errors.append(f"一問一答 {r['id']}: 検証済みの解説がそのまま表示されていません")
+
+    # --- 3. CSV と解説の正本の一致 ---
+    r = subprocess.run(
+        [sys.executable, "tools/apply_fp3_reviewed_explanations.py", "--check"],
+        cwd=ROOT,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+    )
+    if r.returncode != 0:
+        errors.append("CSV の解説が正本（data/fp3_past_explanations/）と一致しません:\n" + r.stdout.strip())
+
+    # --- 4. アプリの CSS・配置 ---
+    index = (ROOT / "index.html").read_text(encoding="utf-8")
+    if not re.search(r"\.exp-text\{[^}]*white-space:pre-line", index):
+        errors.append("index.html: 過去問解説（.exp-text）の改行保持 CSS がありません")
+    if not re.search(r"\.ichi-result-exp\{[^}]*white-space:pre-line", index):
+        errors.append("index.html: 一問一答解説（.ichi-result-exp）の改行保持 CSS がありません")
+    if PUBLIC.is_dir():
+        if not (PUBLIC / "q-materials.css").is_file():
+            errors.append("public_site/q-materials.css がありません（tools/prepare_public_site.sh の配置対象を確認）")
+        if not (PUBLIC / "fp2" / "index.html").is_file():
+            errors.append("public_site/fp2/index.html がありません（FP2級サイトがビルドされていません）")
+    else:
+        errors.append("public_site/ がありません（tools/build_all.py が完走していません）")
+
+    if errors:
+        print(f"FP固有の修正の検査: NG（{len(errors)} 件）", file=sys.stderr)
+        kinds: dict[str, int] = {}
+        for e in errors:
+            k = e.split(": ", 1)[-1].splitlines()[0]
+            kinds[k] = kinds.get(k, 0) + 1
+        print("  内訳:", file=sys.stderr)
+        for k, n in sorted(kinds.items(), key=lambda kv: -kv[1]):
+            print(f"    {n:4d} 件  {k}", file=sys.stderr)
+        print("  例:", file=sys.stderr)
+        for e in errors[:10]:
+            print(f"    - {e}", file=sys.stderr)
+        print(
+            "対処: python3 tools/fp_site_build.py を実行すると修正を再適用してビルドし直します。"
+            "再適用できない場合は tools/fp_engine_patches/README.md を参照してください。",
+            file=sys.stderr,
+        )
+        return 1
+    print(f"FP固有の修正の検査: OK（過去問 {len(past)} 問・一問一答・資料・CSS・配置）")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

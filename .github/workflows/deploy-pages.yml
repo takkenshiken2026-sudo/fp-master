@@ -23,6 +23,9 @@ jobs:
       id-token: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          # tools/fp_site_build.py がパッチを 3-way で再適用できるよう、履歴をすべて取得する
+          fetch-depth: 0
 
       - uses: actions/configure-pages@v5
 
@@ -30,8 +33,10 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Build, validate, and bundle public_site
-        run: python3 tools/build_all.py
+      # FP固有の修正（テンプレ同期で上書きされうる共通ファイルへの修正）を再適用してからビルドし、
+      # 生成物に反映されているかを検査する。詳細は tools/fp_engine_patches/README.md
+      - name: Reapply FP patches, build, validate, and bundle public_site
+        run: python3 tools/fp_site_build.py
 
       - uses: actions/upload-pages-artifact@v5
         with:

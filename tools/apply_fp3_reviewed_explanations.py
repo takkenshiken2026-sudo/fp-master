@@ -4,6 +4,7 @@
 FP3級 過去問・一問一答の検証済み解説を CSV に反映する。
 
   python3 tools/apply_fp3_reviewed_explanations.py
+  python3 tools/apply_fp3_reviewed_explanations.py --check   # CSV が正本と一致するか確認のみ
 
 正本:
   data/fp3_past_explanations/y2024.py 〜 y2026.py   … 過去問（三答択）
@@ -83,8 +84,13 @@ def _write(path: Path, cols: list[str], rows: list[dict]) -> None:
         w.writerows(rows)
 
 
-def apply_past() -> int:
+def _diff_ids(before: list[dict], after: list[dict], key) -> list[str]:
+    return [key(a) for b, a in zip(before, after) if b != a]
+
+
+def apply_past(*, check: bool = False) -> tuple[int, list[str]]:
     cols, rows = _read(PAST_CSV)
+    before = [dict(r) for r in rows]
     by_key = {(r["exam_year"], r["question_no"]): r for r in rows}
     n = 0
     for path in sorted(SRC_DIR.glob("y20*.py")):
@@ -110,12 +116,15 @@ def apply_past() -> int:
             row["explanation_choices"] = ";".join(f"{k}:{t.strip()}" for k, t in sorted(d["w"].items()))
             row["explanation_point"] = d["p"].strip()
             n += 1
-    _write(PAST_CSV, cols, rows)
-    return n
+    changed = _diff_ids(before, rows, lambda r: f"{r['exam_year']}年 第{r['question_no']}問")
+    if not check:
+        _write(PAST_CSV, cols, rows)
+    return n, changed
 
 
-def apply_ichimon() -> int:
+def apply_ichimon(*, check: bool = False) -> tuple[int, list[str]]:
     cols, rows = _read(ICHIMON_CSV)
+    before = [dict(r) for r in rows]
     by_id = {r["id"]: r for r in rows}
     n = 0
     for path in sorted(SRC_DIR.glob("ichimon_y20*.py")):
@@ -135,15 +144,25 @@ def apply_ichimon() -> int:
             row["explanation_opposite"] = d["o"].strip()
             row["explanation_point"] = d["p"].strip()
             n += 1
-    _write(ICHIMON_CSV, cols, rows)
-    return n
+    changed = _diff_ids(before, rows, lambda r: f"一問一答 {r['id']}")
+    if not check:
+        _write(ICHIMON_CSV, cols, rows)
+    return n, changed
 
 
 def main() -> int:
-    n_past = apply_past()
-    n_ichi = apply_ichimon()
-    print(f"past_questions.csv: {n_past} 問を更新")
-    print(f"ichimon_questions.csv: {n_ichi} 問を更新")
+    check = "--check" in sys.argv[1:]
+    n_past, ch_past = apply_past(check=check)
+    n_ichi, ch_ichi = apply_ichimon(check=check)
+    if check:
+        changed = ch_past + ch_ichi
+        if changed:
+            print("CSV が正本と異なります（python3 tools/apply_fp3_reviewed_explanations.py で反映）: " + "、".join(changed[:20]))
+            return 1
+        print(f"一致: 過去問 {n_past} 問・一問一答 {n_ichi} 問")
+        return 0
+    print(f"past_questions.csv: {n_past} 問を反映（うち変更 {len(ch_past)} 問）")
+    print(f"ichimon_questions.csv: {n_ichi} 問を反映（うち変更 {len(ch_ichi)} 問）")
     return 0
 
 

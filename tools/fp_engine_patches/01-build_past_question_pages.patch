@@ -1,0 +1,72 @@
+diff --git a/tools/build_past_question_pages.py b/tools/build_past_question_pages.py
+index 475ba6261e30e7dc68c7c207a10bc3f44144b7bf..1baabb3d9d800d6e3c7ccae039728edd654187df 100644
+--- a/tools/build_past_question_pages.py
++++ b/tools/build_past_question_pages.py
+@@ -99,6 +99,19 @@ def parse_correct(raw: str, *, max_choice: int = 5) -> int | str | None:
+     return cor
+ 
+ 
++def build_materials_html(row: dict) -> str:
++    """問題の資料（表・親族関係図・土地図）。data/question_diagrams/{diagram_id}.json から描画。
++
++    8d6b2006 のテンプレ同期で削除されていたため復元（実技の「下記＜資料＞」が表示されない不具合）。
++    """
++    diagram_id = norm(row.get("diagram_id"))
++    if not diagram_id:
++        return ""
++    from tools.question_diagram import diagram_body_html
++
++    return diagram_body_html(diagram_id) or ""
++
++
+ def build_stem_html(row: dict) -> str:
+     from tools.q_stem_format import format_past_stem_html
+     from tools.past_question_text import clean_past_field
+@@ -638,6 +651,7 @@ def page_dict(row: dict, line_no: int) -> dict:
+         "category": cat,
+         "type": typ,
+         "stem_html": build_stem_html(row),
++        "materials_html": build_materials_html(row),
+         "stem_plain": stem_plain,
+         "opts": opts,
+         "correct": cor,
+@@ -674,6 +688,12 @@ def build_question_html(
+     canonical = public_url(base_url, page["rel_path"])
+     root_idx = rel_to_root(rel_path)
+     css_href = rel_css(rel_path)
++    materials_css_link = (
++        f'\n<link rel="stylesheet" href="{html.escape(css_href.split("?")[0].replace("site-pages.css", "q-materials.css"))}">'
++        if page.get("materials_html")
++        else ""
++    )
++    materials_block = f'\n    {page["materials_html"]}' if page.get("materials_html") else ""
+     theme_href = rel_theme_css(rel_path)
+ 
+     opts_html = "".join(
+@@ -714,7 +734,7 @@ def build_question_html(
+         badges.append('<span class="q-badge q-badge-warn">出題無効</span>')
+     badge_html = ("<p class=\"q-badges\">" + " ".join(badges) + "</p>") if badges else ""
+ 
+-    exp_html = build_explanation_html(page, row)
++    exp_html = build_explanation_html(page, row, verbatim=True)
+     similar_html = build_similar_questions_html(
+         page,
+         rel_path,
+@@ -779,7 +799,7 @@ def build_question_html(
+ <meta name="twitter:card" content="summary_large_image">
+ {HEAD_FONTS}
+ <link rel="stylesheet" href="{html.escape(css_href)}">
+-<link rel="stylesheet" href="{html.escape(theme_href)}">
++<link rel="stylesheet" href="{html.escape(theme_href)}">{materials_css_link}
+ <script type="application/ld+json">
+ {json.dumps(json_ld, ensure_ascii=False, indent=2)}
+ </script>
+@@ -796,7 +816,7 @@ def build_question_html(
+   {lead_html}
+   <section class="q-block" aria-labelledby="q-stem-h">
+     <h2 id="q-stem-h" class="q-h2">問題</h2>
+-    <div class="q-stem">{page["stem_html"]}</div>
++    <div class="q-stem">{page["stem_html"]}</div>{materials_block}
+   </section>
+   {opts_section}
+   <section class="q-block q-answer" aria-labelledby="q-ans-h">

@@ -1,0 +1,12 @@
+diff --git a/tools/prepare_public_site.sh b/tools/prepare_public_site.sh
+index ab0eb5569e50e79bf6484cbb5c4518eb56058aa2..09d8e786503339a06b2028978f0938e1e13e95a5 100755
+--- a/tools/prepare_public_site.sh
++++ b/tools/prepare_public_site.sh
+@@ -16,6 +16,7 @@ for f in \
+   site-config.js \
+   site-pages.css \
+   site-theme.css \
++  q-materials.css \
+   seo-editorial.css \
+   site-q-index.js \
+   site-terms-index.js \

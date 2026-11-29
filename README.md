@@ -66,6 +66,21 @@ python3 -m http.server 8765
 
 ## ビルドと検証
 
+**FPマスター（このリポジトリ）では `tools/fp_site_build.py` を使います。** GitHub Actions もこれを実行します。
+
+```bash
+python3 tools/fp_site_build.py
+```
+
+テンプレ同期で上書きされる共通ファイルへの FP 固有の修正（過去問の資料表示・検証済み解説の表示など）を
+`tools/fp_engine_patches/` から再適用し、`tools/build_all.py` を実行したあと、
+`tools/check_fp_site_customizations.py` で修正が生成物に反映されているかを検査します。
+`build_all.py` だけを実行すると、同期後に修正が消えていても気づけません。詳細は [tools/fp_engine_patches/README.md](tools/fp_engine_patches/README.md)。
+
+FP3級 過去問・一問一答の解説の正本は `data/fp3_past_explanations/` です（CSV を直接編集しない）。
+
+テンプレ共通の手順:
+
 ```bash
 python3 tools/build_all.py
 ```

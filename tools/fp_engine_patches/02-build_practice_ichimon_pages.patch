@@ -1,0 +1,13 @@
+diff --git a/tools/build_practice_ichimon_pages.py b/tools/build_practice_ichimon_pages.py
+index ec6541f1e7e4de014dcf3cf42e1e8e974ad704de..640f502fe537ddf5168147840735f30ca70f38eb 100644
+--- a/tools/build_practice_ichimon_pages.py
++++ b/tools/build_practice_ichimon_pages.py
+@@ -574,7 +574,7 @@ def build_ichimon_question_html(
+         ],
+     )
+     site_footer = site_page_footer(rel_path, current="ichimon")
+-    exp_html = build_ichimon_explanation_html(page, row)
++    exp_html = build_ichimon_explanation_html(page, row, verbatim=True)
+     robots_meta = ichimon_robots_meta(page["id"])
+ 
+     return f"""<!DOCTYPE html>
