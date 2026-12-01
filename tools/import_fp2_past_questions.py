@@ -40,6 +40,7 @@ DESKTOP_JITSUGI = Path.home() / "Desktop/FP2級実技過去問データ/merged/f
 FP2_DATA = ROOT / "fp2" / "data"
 PAST_CSV = FP2_DATA / "past_questions.csv"
 SOURCE_DIR = ROOT / "data" / "source" / "fp2"
+REVIEWED_EXPLANATIONS_DIR = ROOT / "data" / "fp2_past_explanations"
 REPO_GAKKA = SOURCE_DIR / "fp2_gakka_past_questions_all.json"
 REPO_JITSUGI = SOURCE_DIR / "fp2_jitsugi_past_questions_all.json"
 DEFAULT_GAKKA = DESKTOP_GAKKA if DESKTOP_GAKKA.is_file() else REPO_GAKKA
@@ -348,6 +349,12 @@ def main() -> int:
     past_rows = gakka_rows + jitsugi_rows
     past_rows.sort(key=lambda r: (int(r["exam_year"]), int(r["question_no"])))
 
+    # 検証済み解説（data/fp2_past_explanations/）を反映。JSON の解説は空のため、
+    # CSV を直接編集しても次の取り込みで消える。解説の正本はこちら。
+    from tools.apply_fp3_reviewed_explanations import merge_past_explanations
+
+    n_reviewed = merge_past_explanations(past_rows, REVIEWED_EXPLANATIONS_DIR, label="FP2級 ")
+
     write_csv(PAST_CSV, PAST_COLUMNS, past_rows)
 
     if not args.no_copy_source:
@@ -364,6 +371,7 @@ def main() -> int:
         f"past_questions.csv: {len(past_rows)} 行"
         f"（学科 {gakka_count} + 実技 {jitsugi_count} / {', '.join(map(str, years))}年）"
     )
+    print(f"検証済み解説: {n_reviewed} 問（{REVIEWED_EXPLANATIONS_DIR.relative_to(ROOT)}）")
     print(f"出力: {PAST_CSV}")
     print("次: python3 tools/build_fp2_site.py")
     return 0

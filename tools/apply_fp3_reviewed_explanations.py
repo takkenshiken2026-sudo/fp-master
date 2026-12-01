@@ -88,34 +88,47 @@ def _diff_ids(before: list[dict], after: list[dict], key) -> list[str]:
     return [key(a) for b, a in zip(before, after) if b != a]
 
 
-def apply_past(*, check: bool = False) -> tuple[int, list[str]]:
-    cols, rows = _read(PAST_CSV)
-    before = [dict(r) for r in rows]
+def merge_past_explanations(rows: list[dict], src_dir: Path, *, label: str = "") -> int:
+    """src_dir/y20XX.py の EXPL を past_questions の行（exam_year・question_no で照合）へ反映する。
+
+    FP3級（data/fp3_past_explanations/）と FP2級（data/fp2_past_explanations/）で共用。
+    正解（correct）は変更せず、解説の構成が正解と矛盾する場合はエラーにする。
+    """
     by_key = {(r["exam_year"], r["question_no"]): r for r in rows}
     n = 0
-    for path in sorted(SRC_DIR.glob("y20*.py")):
+    for path in sorted(src_dir.glob("y20*.py")):
         year = re.search(r"y(\d{4})", path.stem).group(1)
         for qno, d in _load(path).items():
+            tag = f"{label}{year}-{qno}"
             row = by_key.get((year, str(qno)))
             if row is None:
-                raise KeyError(f"{year}-{qno}: past_questions.csv に該当行がありません")
+                raise KeyError(f"{tag}: past_questions.csv に該当行がありません")
+            if not str(row.get("correct") or "").strip():
+                raise ValueError(f"{tag}: 正解が未収録の問には解説を入れられません")
             correct = int(row["correct"])
             if correct in d["w"]:
-                raise ValueError(f"{year}-{qno}: 正解肢 {correct} に「ほかの選択肢」の解説が入っています")
+                raise ValueError(f"{tag}: 正解肢 {correct} に「ほかの選択肢」の解説が入っています")
             n_opts = sum(1 for i in range(1, 5) if row.get(f"choice_{i}"))
             expected = {i for i in range(1, n_opts + 1) if i != correct}
             if set(d["w"]) != expected:
-                raise ValueError(f"{year}-{qno}: 誤答肢の解説が不足/過剰 {sorted(d['w'])} != {sorted(expected)}")
+                raise ValueError(f"{tag}: 誤答肢の解説が不足/過剰 {sorted(d['w'])} != {sorted(expected)}")
             for key in ("c", "p"):
-                _check_text(f"{year}-{qno}.{key}", d[key])
+                _check_text(f"{tag}.{key}", d[key])
             for k, t in d["w"].items():
-                _check_text(f"{year}-{qno}.w{k}", t)
+                _check_text(f"{tag}.w{k}", t)
             row["explanation"] = compose_past_explanation(correct, d)
             row["explanation_summary"] = ""
             row["explanation_correct"] = d["c"].strip()
             row["explanation_choices"] = ";".join(f"{k}:{t.strip()}" for k, t in sorted(d["w"].items()))
             row["explanation_point"] = d["p"].strip()
             n += 1
+    return n
+
+
+def apply_past(*, check: bool = False) -> tuple[int, list[str]]:
+    cols, rows = _read(PAST_CSV)
+    before = [dict(r) for r in rows]
+    n = merge_past_explanations(rows, SRC_DIR)
     changed = _diff_ids(before, rows, lambda r: f"{r['exam_year']}年 第{r['question_no']}問")
     if not check:
         _write(PAST_CSV, cols, rows)

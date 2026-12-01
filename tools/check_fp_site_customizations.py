@@ -88,6 +88,23 @@ def main() -> int:
             if "覚え方・注意点" not in text or _snippet(r["explanation_correct"]) not in text:
                 errors.append(f"{label}: 検証済みの解説がそのまま表示されていません")
 
+    # FP2級 過去問（data/fp2_past_explanations/ → 取り込み時に fp2/data/past_questions.csv へ反映）
+    fp2_csv = ROOT / "fp2" / "data" / "past_questions.csv"
+    n_fp2 = 0
+    for r in _rows(fp2_csv) if fp2_csv.is_file() else []:
+        if not (r.get("explanation_correct") and r.get("explanation_point")):
+            continue
+        n_fp2 += 1
+        year, qno = int(r["exam_year"]), int(r["question_no"])
+        page = ROOT / f"fp2/q/past/y{year}/q{qno:02d}/index.html"
+        text = page.read_text(encoding="utf-8") if page.is_file() else ""
+        if not text:
+            errors.append(f"FP2級 {year}年 第{qno}問: 静的ページがありません")
+        elif "覚え方・注意点" not in text or _snippet(r["explanation_correct"]) not in text:
+            errors.append(f"FP2級 {year}年 第{qno}問: 検証済みの解説がそのまま表示されていません")
+    if (ROOT / "data" / "fp2_past_explanations").is_dir() and n_fp2 == 0:
+        errors.append("FP2級: 検証済み解説が fp2/data/past_questions.csv に反映されていません（tools/import_fp2_past_questions.py）")
+
     for r in _rows(ICHIMON_CSV):
         if not (r.get("explanation_correct") and r.get("explanation_opposite") and r.get("explanation_point")):
             continue
@@ -142,7 +159,7 @@ def main() -> int:
             file=sys.stderr,
         )
         return 1
-    print(f"FP固有の修正の検査: OK（過去問 {len(past)} 問・一問一答・資料・CSS・配置）")
+    print(f"FP固有の修正の検査: OK（FP3級過去問 {len(past)} 問・一問一答・FP2級過去問 {n_fp2} 問・資料・CSS・配置）")
     return 0
 
 
