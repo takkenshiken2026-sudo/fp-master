@@ -389,6 +389,9 @@ def build_practice_question_html(
             "is_exempt": False,
         },
         row,
+        # 検証済みの実践演習（要約を空にし、正解の理由・ほかの選択肢・覚え方を記入した行）は
+        # 推論で書き換えずそのまま表示する。未検証の行は従来の補完表示のまま。
+        verbatim=not norm(row.get("explanation_summary")),
     )
     similar_html = build_similar_questions_html(
         page,

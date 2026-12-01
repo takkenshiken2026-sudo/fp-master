@@ -1,8 +1,18 @@
 diff --git a/tools/build_practice_ichimon_pages.py b/tools/build_practice_ichimon_pages.py
-index ec6541f1e7e4de014dcf3cf42e1e8e974ad704de..640f502fe537ddf5168147840735f30ca70f38eb 100644
+index ec6541f1e7e4de014dcf3cf42e1e8e974ad704de..141683fa7f3c7c1c171e0eb899948675c0102643 100644
 --- a/tools/build_practice_ichimon_pages.py
 +++ b/tools/build_practice_ichimon_pages.py
-@@ -574,7 +574,7 @@ def build_ichimon_question_html(
+@@ -389,6 +389,9 @@ def build_practice_question_html(
+             "is_exempt": False,
+         },
+         row,
++        # 検証済みの実践演習（要約を空にし、正解の理由・ほかの選択肢・覚え方を記入した行）は
++        # 推論で書き換えずそのまま表示する。未検証の行は従来の補完表示のまま。
++        verbatim=not norm(row.get("explanation_summary")),
+     )
+     similar_html = build_similar_questions_html(
+         page,
+@@ -574,7 +577,7 @@ def build_ichimon_question_html(
          ],
      )
      site_footer = site_page_footer(rel_path, current="ichimon")

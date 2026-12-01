@@ -116,6 +116,25 @@ def main() -> int:
         elif "間違えやすいポイント" not in text or _snippet(r["explanation_correct"]) not in text:
             errors.append(f"一問一答 {r['id']}: 検証済みの解説がそのまま表示されていません")
 
+    # FP3級 実践演習（tools/review_fp3_practice.py が生成・検証。要約が空の行＝検証済み）
+    prac_csv = ROOT / "data" / "practice_questions.csv"
+    n_prac = 0
+    for r in _rows(prac_csv) if prac_csv.is_file() else []:
+        if r.get("explanation_summary") or not (r.get("explanation_correct") and r.get("explanation_point")):
+            continue
+        n_prac += 1
+        page = ROOT / f"q/practice/p{int(r['question_no']):03d}/index.html"
+        text = page.read_text(encoding="utf-8") if page.is_file() else ""
+        if not text:
+            errors.append(f"実践演習 第{r['question_no']}問: 静的ページがありません")
+        elif "覚え方・注意点" not in text or _snippet(r["explanation_correct"]) not in text:
+            errors.append(f"実践演習 第{r['question_no']}問: 検証済みの解説がそのまま表示されていません")
+    r2 = subprocess.run([sys.executable, "tools/review_fp3_practice.py", "--check"], cwd=ROOT,
+                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    if r2.returncode != 0:
+        tail = "\n".join(r2.stdout.strip().splitlines()[-8:])
+        errors.append("実践演習: 正解の検証または解説の一致確認に失敗しました（tools/review_fp3_practice.py）:\n" + tail)
+
     # --- 3. CSV と解説の正本の一致 ---
     r = subprocess.run(
         [sys.executable, "tools/apply_fp3_reviewed_explanations.py", "--check"],
@@ -159,7 +178,7 @@ def main() -> int:
             file=sys.stderr,
         )
         return 1
-    print(f"FP固有の修正の検査: OK（FP3級過去問 {len(past)} 問・一問一答・FP2級過去問 {n_fp2} 問・資料・CSS・配置）")
+    print(f"FP固有の修正の検査: OK（FP3級過去問 {len(past)} 問・一問一答・FP2級過去問 {n_fp2} 問・実践演習 {n_prac} 問・資料・CSS・配置）")
     return 0
 
 
