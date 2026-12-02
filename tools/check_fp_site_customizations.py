@@ -52,6 +52,25 @@ def _has_materials(diagram_id: str) -> bool:
     return bool(data.get("sections")) if data.get("type") == "fp_materials" else True
 
 
+def _check_index_policy(site_dir: Path, errors: list[str]) -> None:
+    policy_path = site_dir / "data" / "practice_index_policy.json"
+    if not policy_path.is_file():
+        return
+    label = "FP2級 " if site_dir.name == "fp2" else ""
+    noindex = set(json.loads(policy_path.read_text(encoding="utf-8")).get("noindex", []))
+    bad = []
+    for q in noindex:
+        page = site_dir / f"q/practice/p{int(q):03d}/index.html"
+        if page.is_file() and "noindex" not in page.read_text(encoding="utf-8")[:4000]:
+            bad.append(q)
+    if bad:
+        errors.append(f"{label}実践演習: noindex 方針の {len(bad)} ページに noindex が付いていません（例：第{sorted(bad)[0]}問）")
+    sm = (site_dir / "sitemap.xml").read_text(encoding="utf-8") if (site_dir / "sitemap.xml").is_file() else ""
+    leaked = [q for q in noindex if f"q/practice/p{int(q):03d}/" in sm]
+    if leaked:
+        errors.append(f"{label}実践演習: noindex の {len(leaked)} ページがサイトマップに含まれています")
+
+
 def main() -> int:
     errors: list[str] = []
 
@@ -135,22 +154,39 @@ def main() -> int:
         tail = "\n".join(r2.stdout.strip().splitlines()[-8:])
         errors.append("実践演習: 正解の検証または解説の一致確認に失敗しました（tools/review_fp3_practice.py）:\n" + tail)
 
-    # 実践演習の index 方針（data/practice_index_policy.json）がページとサイトマップに反映されているか
-    policy_path = ROOT / "data" / "practice_index_policy.json"
-    if policy_path.is_file():
-        policy = json.loads(policy_path.read_text(encoding="utf-8"))
-        noindex = set(policy.get("noindex", []))
-        bad = []
-        for q in noindex:
-            page = ROOT / f"q/practice/p{int(q):03d}/index.html"
-            if page.is_file() and "noindex" not in page.read_text(encoding="utf-8")[:4000]:
-                bad.append(q)
-        if bad:
-            errors.append(f"実践演習: noindex 方針の {len(bad)} ページに noindex が付いていません（例：第{sorted(bad)[0]}問。patch 02 を確認）")
-        sm = (ROOT / "sitemap.xml").read_text(encoding="utf-8") if (ROOT / "sitemap.xml").is_file() else ""
-        leaked = [q for q in noindex if f"q/practice/p{int(q):03d}/" in sm]
-        if leaked:
-            errors.append(f"実践演習: noindex の {len(leaked)} ページがサイトマップに含まれています")
+    # FP2級 実践演習（tools/review_fp2_practice.py が生成・検証）
+    fp2_prac = ROOT / "fp2" / "data" / "practice_questions.csv"
+    n_fp2_prac = 0
+    for r in _rows(fp2_prac) if fp2_prac.is_file() else []:
+        if r.get("explanation_summary") or not (r.get("explanation_correct") and r.get("explanation_point")):
+            continue
+        n_fp2_prac += 1
+        page = ROOT / f"fp2/q/practice/p{int(r['question_no']):03d}/index.html"
+        text = page.read_text(encoding="utf-8") if page.is_file() else ""
+        if not text:
+            errors.append(f"FP2級 実践演習 第{r['question_no']}問: 静的ページがありません")
+        elif "覚え方・注意点" not in text or _snippet(r["explanation_correct"]) not in text:
+            errors.append(f"FP2級 実践演習 第{r['question_no']}問: 検証済みの解説がそのまま表示されていません")
+    r3 = subprocess.run([sys.executable, "tools/review_fp2_practice.py", "--check"], cwd=ROOT,
+                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    if r3.returncode != 0:
+        tail = "\n".join(r3.stdout.strip().splitlines()[-8:])
+        errors.append("FP2級 実践演習: 正解の検証または解説の一致確認に失敗しました（tools/review_fp2_practice.py）:\n" + tail)
+
+    # 実践演習の index 方針（*/practice_index_policy.json）がページとサイトマップに反映されているか
+    for site_dir in (ROOT, ROOT / "fp2"):
+        _check_index_policy(site_dir, errors)
+
+    # FP2級のサイトマップ：URL に /fp2 が付いていること、robots.txt から参照されていること
+    fp2_sm = (ROOT / "fp2" / "sitemap.xml")
+    if fp2_sm.is_file():
+        locs = re.findall(r"<loc>([^<]+)</loc>", fp2_sm.read_text(encoding="utf-8"))
+        wrong = [u for u in locs if "/fp2/" not in u]
+        if wrong:
+            errors.append(f"FP2級 サイトマップ: /fp2 の付いていない URL が {len(wrong)} 件あります（例：{wrong[0]}。build_fp2_site.py の --base-url を確認）")
+        for robots in (ROOT / "robots.txt", ROOT / "public_site" / "robots.txt"):
+            if robots.is_file() and "/fp2/sitemap.xml" not in robots.read_text(encoding="utf-8"):
+                errors.append(f"{robots.relative_to(ROOT)} に FP2級のサイトマップ（/fp2/sitemap.xml）がありません")
 
     # --- 3. CSV と解説の正本の一致 ---
     r = subprocess.run(
@@ -195,7 +231,7 @@ def main() -> int:
             file=sys.stderr,
         )
         return 1
-    print(f"FP固有の修正の検査: OK（FP3級過去問 {len(past)} 問・一問一答・FP2級過去問 {n_fp2} 問・実践演習 {n_prac} 問・資料・CSS・配置）")
+    print(f"FP固有の修正の検査: OK（FP3級過去問 {len(past)} 問・一問一答・FP2級過去問 {n_fp2} 問・実践演習 FP3級{n_prac}問／FP2級{n_fp2_prac}問・資料・CSS・配置）")
     return 0
 
 

@@ -6,6 +6,7 @@ FP3級 実践演習の静的ページのうち、検索エンジンに登録す�
 
   python3 tools/select_fp3_practice_index.py          # 選定結果を表示のみ
   python3 tools/select_fp3_practice_index.py --write  # data/practice_index_policy.json を更新
+  python3 tools/select_fp3_practice_index.py --site fp2 --write  # FP2級（fp2/data/practice_index_policy.json）
 
 背景:
   実践演習 650問の多くは、同じ過去問の数値だけを入れ替えた派生問題（例：債券の最終利回り53問）。
@@ -34,9 +35,12 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 
 import review_fp3_practice as rv  # noqa: E402
+import review_fp2_practice as rv2  # noqa: E402
 
-CSV_PATH = ROOT / "data" / "practice_questions.csv"
-POLICY_PATH = ROOT / "data" / "practice_index_policy.json"
+FP2 = "--site" in sys.argv and sys.argv[sys.argv.index("--site") + 1] == "fp2"
+DATA_DIR = ROOT / ("fp2/data" if FP2 else "data")
+CSV_PATH = DATA_DIR / "practice_questions.csv"
+POLICY_PATH = DATA_DIR / "practice_index_policy.json"
 KEEP_PER_KIND = 6
 PAST_SIMILARITY = 0.85
 
@@ -54,17 +58,18 @@ def _mistake_labels(res: rv.Result) -> set[str]:
 def select() -> tuple[list[int], list[int], dict[str, list[int]]]:
     with CSV_PATH.open(encoding="utf-8-sig", newline="") as f:
         rows = list(csv.DictReader(f))
-    past = rv.load_past_index()
+    past = [] if FP2 else rv.load_past_index()
+    review = rv2.review if FP2 else rv.review
     by_kind: dict[str, list[tuple[dict, rv.Result]]] = {}
     keep: list[int] = []
     drop: list[int] = []
     for row in rows:
-        res = rv.review(row)
+        res = review(row)
         if res is not None:
             by_kind.setdefault(res.kind, []).append((row, res))
             continue
         st = rv._key(row["stem"])
-        sim = max(difflib.SequenceMatcher(None, st, p["stem"]).ratio() for p in past)
+        sim = max((difflib.SequenceMatcher(None, st, p["stem"]).ratio() for p in past), default=0.0)
         (drop if sim >= PAST_SIMILARITY else keep).append(int(row["question_no"]))
     kept_by_kind: dict[str, list[int]] = {}
     for kind, items in by_kind.items():

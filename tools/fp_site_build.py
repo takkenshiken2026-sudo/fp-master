@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import argparse
 import re
+import json
 import subprocess
 import sys
 from pathlib import Path
@@ -99,6 +100,27 @@ def ensure_spa_css() -> None:
         INDEX_HTML.write_text(new, encoding="utf-8")
 
 
+def add_fp2_sitemap_to_robots() -> None:
+    """robots.txt に FP2級のサイトマップを追記する。
+
+    robots.txt は共通ツール（site_config.py）がルートのサイトマップ1行だけで書き出すため、
+    /fp2/sitemap.xml が検索エンジンに伝わらない。公開用（public_site）にも同じ行を足す。
+    """
+    cfg = json.loads((ROOT / "fp2" / "site-config.json").read_text(encoding="utf-8"))
+    origin = str(cfg.get("siteOrigin") or "").rstrip("/")
+    base = "/" + str(cfg.get("basePath") or "fp2").strip("/")
+    line = f"Sitemap: {origin}{base}/sitemap.xml"
+    if not (ROOT / "fp2" / "sitemap.xml").is_file():
+        return
+    for robots in (ROOT / "robots.txt", ROOT / "public_site" / "robots.txt"):
+        if not robots.is_file():
+            continue
+        text = robots.read_text(encoding="utf-8")
+        if line not in text:
+            robots.write_text(text.rstrip("\n") + "\n" + line + "\n", encoding="utf-8")
+            print(f"robots.txt に追記: {robots.relative_to(ROOT)} ← {line}")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="FPマスターの本番ビルド（修正の再適用つき）")
     ap.add_argument("--patch-only", action="store_true", help="修正の再適用だけ行い、ビルドしない")
@@ -118,9 +140,12 @@ def main() -> int:
     run([py, "tools/apply_fp3_reviewed_explanations.py"])
     run([py, "tools/review_fp3_practice.py", "--write"])
     run([py, "tools/select_fp3_practice_index.py", "--write"])
+    run([py, "tools/review_fp2_practice.py", "--write"])
+    run([py, "tools/select_fp3_practice_index.py", "--site", "fp2", "--write"])
 
     print("== 4. 全体ビルド")
     run([py, "tools/build_all.py"])
+    add_fp2_sitemap_to_robots()
 
     print("== 5. FP固有の修正が生成物に反映されているか検査")
     run([py, "tools/check_fp_site_customizations.py"])

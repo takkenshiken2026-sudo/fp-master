@@ -22,6 +22,10 @@ from tools.site_config import category_to_field_map, exam_grade, extended_correc
 SITE_ROOT = resolve_site_root()
 PRACTICE_CSV = SITE_ROOT / "data" / "practice_questions.csv"
 MIN_CHOICE_NOTE_LEN = 72
+# 検証済みの行（explanation_summary が空で explanation_point がある行）は、
+# tools/review_fp2_practice.py が「誤答の出どころ」または「正しい式と数値」を簡潔に書く。
+# 水増しした長文を避けるため、短い下限だけを課す。
+MIN_REVIEWED_CHOICE_NOTE_LEN = 15
 
 
 def required_practice_tags() -> tuple[str, ...]:
@@ -134,15 +138,17 @@ def validate() -> list[str]:
             errors.append(f"{line}: explanation_correct が空です")
 
         parsed = parse_explanation_choices(norm(row.get("explanation_choices")))
+        reviewed = not norm(row.get("explanation_summary")) and bool(norm(row.get("explanation_point")))
+        min_len = MIN_REVIEWED_CHOICE_NOTE_LEN if reviewed else MIN_CHOICE_NOTE_LEN
         if cor is not None:
             for j in range(1, len(opts) + 1):
                 if j == cor:
                     continue
                 note = parsed.get(j, "")
-                if len(note) < MIN_CHOICE_NOTE_LEN:
+                if len(note) < min_len:
                     errors.append(
                         f"{line}: 選択肢（{j}）の explanation_choices が短すぎます"
-                        f"（{len(note)}文字 < {MIN_CHOICE_NOTE_LEN}）"
+                        f"（{len(note)}文字 < {min_len}）"
                     )
 
         if cor is not None and opts:

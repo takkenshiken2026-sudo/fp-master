@@ -5,3 +5,4 @@ User-agent: *
 Allow: /
 
 Sitemap: https://fp-master.jp/sitemap.xml
+Sitemap: https://fp-master.jp/fp2/sitemap.xml
