@@ -240,6 +240,16 @@ def main() -> int:
     if "window.renderSrsBanner=renderSrsBanner" not in idx_text:
         errors.append("index.html: 復習画面の renderSrsBanner が公開されていません（復習タブでエラーになります）")
 
+    # 法改正で変わる数値（data/law_parameters.py）：改正前の値が現行の値として残っていないか
+    r_law = subprocess.run([sys.executable, "tools/check_law_parameters.py", "--check"], cwd=ROOT,
+                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    for line in r_law.stdout.splitlines():
+        if line.startswith("要見直し"):
+            print("  注意: " + line + "（docs/law-update-procedure.md）")
+    if r_law.returncode != 0:
+        tail = "\n".join(l for l in r_law.stdout.splitlines() if l.startswith("NG"))[:2000]
+        errors.append("法改正: 改正前の値が現行の値として残っています（tools/check_law_parameters.py）:\n" + tail)
+
     # --- 3. CSV と解説の正本の一致 ---
     r = subprocess.run(
         [sys.executable, "tools/apply_fp3_reviewed_explanations.py", "--check"],

@@ -18,6 +18,7 @@ import importlib.util
 import sys
 from pathlib import Path
 
+sys.dont_write_bytecode = True  # data/fp2_jitsugi/ に __pycache__ を作らない
 ROOT = Path(__file__).resolve().parents[1]
 SRC_DIR = ROOT / "data" / "fp2_jitsugi"
 PAST_CSV = ROOT / "fp2" / "data" / "past_questions.csv"
