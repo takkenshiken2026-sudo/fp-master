@@ -291,7 +291,7 @@ def build_practice_related_html(
 
     add(rel_href(rel_path, "q/index.html"), "過去問一覧")
     add(rel_href(rel_path, "q/ichimon/index.html"), "一問一答一覧")
-    add(rel_href(rel_path, "index.html#orig"), "アプリで演習する")
+    add(rel_href(rel_path, f"index.html#past-play-{PRACTICE_ID_BASE + page['qno']}"), "アプリで演習する")
 
     link_html = "".join(
         f'<a class="related-link" href="{html.escape(h)}">{html.escape(l)}</a>'
@@ -504,7 +504,7 @@ def build_practice_question_html(
   </section>
   {similar_html}
   {related_html}
-  <p class="q-app-link"><a href="{html.escape(rel_href(rel_path, 'index.html#orig'))}">アプリで演習する</a></p>
+  <p class="q-app-link"><a href="{html.escape(rel_href(rel_path, f"index.html#past-play-{PRACTICE_ID_BASE + page['qno']}"))}">アプリで演習する</a></p>
 </main>
 {site_footer}
 {site_page_wrap_close()}

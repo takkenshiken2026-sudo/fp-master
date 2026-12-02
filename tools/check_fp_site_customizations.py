@@ -229,6 +229,17 @@ def main() -> int:
             if robots.is_file() and "/fp2/sitemap.xml" not in robots.read_text(encoding="utf-8"):
                 errors.append(f"{robots.relative_to(ROOT)} に FP2級のサイトマップ（/fp2/sitemap.xml）がありません")
 
+    # 「アプリで演習する」がその問題を直接開くリンク（#past-play-<問題ID>）になっているか
+    for sample in (ROOT / "q/past/y2025/q01/index.html", ROOT / "fp2/q/past/y2025/q61/index.html",
+                   ROOT / "q/practice/p001/index.html"):
+        if sample.is_file() and "#past-play-" not in sample.read_text(encoding="utf-8"):
+            errors.append(f"{sample.relative_to(ROOT)}: 「アプリで演習する」が問題を直接開くリンクになっていません（patch 01・02）")
+    idx_text = (ROOT / "index.html").read_text(encoding="utf-8")
+    if "function playQuestionById(" not in idx_text or "window.__appDeepLinked" not in idx_text:
+        errors.append("index.html: 問題を直接開くリンク（#past-play-）の処理がありません")
+    if "window.renderSrsBanner=renderSrsBanner" not in idx_text:
+        errors.append("index.html: 復習画面の renderSrsBanner が公開されていません（復習タブでエラーになります）")
+
     # --- 3. CSV と解説の正本の一致 ---
     r = subprocess.run(
         [sys.executable, "tools/apply_fp3_reviewed_explanations.py", "--check"],

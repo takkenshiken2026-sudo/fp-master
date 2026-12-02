@@ -112,6 +112,12 @@ def build_materials_html(row: dict) -> str:
     return diagram_body_html(diagram_id) or ""
 
 
+def app_play_href(page: dict) -> str:
+    """アプリでこの問題を直接開くリンク（index.html#past-play-<問題ID>）。ID がなければ過去問の画面。"""
+    app_id = page.get("app_id")
+    return f"index.html#past-play-{app_id}" if app_id else "index.html#past"
+
+
 def materials_after_stem(row: dict) -> bool:
     """資料を設問文の直後（前文・記述より前）に置く問か（data/question_diagrams の position）。
 
@@ -521,7 +527,7 @@ def parse_related_link_tokens(
         elif kind == "review":
             add(rel_href(rel_path, "index.html#review"), label or "復習リスト")
         elif kind == "practice":
-            add(rel_href(rel_path, "index.html#past"), label or "アプリで演習する")
+            add(rel_href(rel_path, app_play_href(page)), label or "アプリで演習する")
         elif kind == "field":
             cat = page.get("category") or ""
             if field_hub_page_exists(cat):
@@ -592,7 +598,7 @@ def build_related_links_html(
         add_auto(rel_href(rel_path, href_rel), title)
 
     add_auto(rel_href(rel_path, "index.html#review"), "復習リストで解き直す")
-    add_auto(rel_href(rel_path, "index.html#past"), "アプリで演習する")
+    add_auto(rel_href(rel_path, app_play_href(page)), "アプリで演習する")
 
     if not links:
         return ""
@@ -850,7 +856,7 @@ def build_question_html(
   </section>
   {similar_html}
   {related_html}
-  <p class="q-app-link"><a href="{html.escape(rel_href(rel_path, 'index.html#past'))}">アプリで演習する</a></p>
+  <p class="q-app-link"><a href="{html.escape(rel_href(rel_path, app_play_href(page)))}">アプリで演習する</a></p>
 </main>
 {site_footer}
 {site_page_wrap_close()}

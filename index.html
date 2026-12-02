@@ -3276,9 +3276,18 @@ function enterApp(){
   document.getElementById('sb-name').textContent=currentUser.name;
   buildIchiFieldChips(); buildSubjectChips(); buildFieldChips(); buildYearGrid();
   selIchiCount(10);
-  gotoPage(_resolveInitialPage());
-  const pastPlay = location.hash.match(/^#past-play-(\d+)$/);
-  if (pastPlay) reviewQ(parseInt(pastPlay[1], 10));
+  // 問題ページの「アプリで演習する」（index.html#past-play-<問題ID>）から来たときは、その問題を開く。
+  // gotoPage が URL のハッシュを書き換えるので、先に読み取っておく。
+  // ログイン済みで enterApp が2回呼ばれても、開いた問題から移動しない。
+  if (!window.__appDeepLinked) {
+    const initialHash = location.hash || '';
+    const initialPage = _resolveInitialPage();
+    window.__appInitialPage = initialPage;
+    // 復習画面などは後の <script> で定義する関数を使うため、ここで失敗しても読み込み後に開き直す
+    try { gotoPage(initialPage); } catch (e) { /* 下のゲスト入場処理で DOMContentLoaded 後に開く */ }
+    const pastPlay = initialHash.match(/^#past-play-(\d+)$/);
+    if (pastPlay) window.__appDeepLinked = playQuestionById(parseInt(pastPlay[1], 10));
+  }
   handleDailyFirstVisit();
 }
 
@@ -4135,6 +4144,8 @@ function _resolveInitialPage() {
     '#past':'past-config','#orig':'orig','#ichimondou':'ichimondou','#dash':'dash',
     '#review':'review','#account':'dash'
   };
+  // 問題を直接開くリンクで、その問題がアプリにない場合（出題無効など）は過去問の画面にする
+  if (/^#past-play-\d+$/.test(hash)) return 'past-config';
   return pathMap[path] || hashMap[hash] || 'quiz-start';
 }
 
@@ -6012,6 +6023,16 @@ function buildRichExp(expText, opts, ans){
       ${cautionHTML}
     </div>`;
 }
+/** 1問だけを出題する（問題ページからのリンク用。復習ミッション・バッジの扱いはしない） */
+function playQuestionById(qid){
+  const q=allPracticeQuestions().find(q=>q.id===qid);
+  if(!q) return false;
+  quizState.queue=[q];quizState.idx=0;quizState.sessionResults=[];quizState.scoreReplayMode=false;quizState.fromReview=false;quizState.mode=isAnyOrigQuestion(q)?'orig':'past';
+  gotoPage('quiz');renderQ();
+  return true;
+}
+window.playQuestionById=playQuestionById;
+
 function reviewQ(qid){
   const q=allPracticeQuestions().find(q=>q.id===qid);
   if(!q) return;
@@ -6492,7 +6513,8 @@ function renderReview(){
 	      ${htmlWrong}
 	    </section>`;
 
-	  renderSrsBanner(document.getElementById('srs-review-wrap'));
+	  // renderSrsBanner は後の <script> の即時関数内で定義され window に公開される
+	  if(typeof window.renderSrsBanner==='function') window.renderSrsBanner(document.getElementById('srs-review-wrap'));
 }
 
 // ===== ANALYTICS =====
@@ -6864,7 +6886,10 @@ loadDB();
   currentUser={email:guestEmail,name:'ゲスト'};
   enterApp();
   renderOrigPage();
-  gotoPage('quiz-start');
+  // URL のハッシュ（#past・#review など）で指定された画面を開く。問題を直接開いたときは移動しない。
+  const openInitialPage=()=>{ if(!window.__appDeepLinked) gotoPage(window.__appInitialPage||'quiz-start'); };
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', openInitialPage);
+  else openInitialPage();
 })();
 // Supabaseセッションがあればログイン済みユーザーに切り替え
 (async function(){
@@ -7278,6 +7303,7 @@ function renderSrsBanner(container){
     </div>
   </div>`;
 }
+window.renderSrsBanner=renderSrsBanner;
 
 function openSrsModal(){
   const queue=getSrsDueQueue();
