@@ -1,17 +1,17 @@
 diff --git a/tools/csv_to_exam_site_past_js.py b/tools/csv_to_exam_site_past_js.py
-index 476ed40d2a9d4188e056adb3dfc3690f9158e411..35add0acf01946e31dae96cf769bc6daba3b061e 100644
+index 476ed40d2a9d4188e056adb3dfc3690f9158e411..a09f8bcedb3ee14673226f5506e14af65a1f21a0 100644
 --- a/tools/csv_to_exam_site_past_js.py
 +++ b/tools/csv_to_exam_site_past_js.py
-@@ -65,6 +65,9 @@ def row_to_obj(row: dict, line_no: int) -> dict | None:
-         return None
-     if is_pending_past_answer(row):
-         return None
-+    if norm(row.get("type")) in ("open", "truefalse"):
-+        # 記述式・○×式（FP2級実技）はアプリで採点できないため、静的ページだけに掲載する
-+        return None
-     year = int(row["exam_year"])
-     qno = int(row["question_no"])
-     cat = norm(row.get("category"))
+@@ -84,6 +84,9 @@ def row_to_obj(row: dict, line_no: int) -> dict | None:
+ 
+     inv = norm(row.get("is_invalidated", "")).upper() == "TRUE"
+     cor_raw = norm(row.get("correct"))
++    if qtype in ("open", "truefalse"):
++        # 記述式・○×式（FP2級実技）：アプリは入力欄で解答し、正誤を判定する（q.input）
++        return input_row_to_obj(row, line_no, year, qno, field, qtype, cor_raw)
+     cor = parse_correct(cor_raw, max_choice=max_choice)
+     if cor is None and not inv:
+         if extended_correct_answers() and is_valid_correct(cor_raw, max_choice=max_choice):
 @@ -94,7 +97,7 @@ def row_to_obj(row: dict, line_no: int) -> dict | None:
      exp = norm(row.get("explanation")) or "（解説は未入力です。）"
  
@@ -21,13 +21,73 @@ index 476ed40d2a9d4188e056adb3dfc3690f9158e411..35add0acf01946e31dae96cf769bc6da
          "id": qid,
          "year": year,
          "num": qno,
-@@ -104,6 +107,13 @@ def row_to_obj(row: dict, line_no: int) -> dict | None:
+@@ -104,6 +107,73 @@ def row_to_obj(row: dict, line_no: int) -> dict | None:
          "ans": 0 if cor is None else cor,
          "exp": exp,
      }
 +    # 問題資料（表・親族関係図・土地図）。アプリ側は q.materialsHtml を問題文の下に表示する。
 +    from tools.build_past_question_pages import build_materials_html
 +
++    materials_html = build_materials_html(row)
++    if materials_html:
++        obj["materialsHtml"] = materials_html
++    return obj
++
++
++INPUT_PART_RE = re.compile(r"（([ア-エ])）\s*([^（]+)")
++
++
++def parse_input_answer(qtype: str, answer: str, line_no: int) -> dict:
++    """公式の正解の文字列を、アプリの入力欄と判定用の形に分解する。
++
++    ○×式：「（ア）○　（イ）×」→ {"kind": "tf", "items": [{"label": "ア", "answer": "○"}, ...]}
++    記述式：「879,240円」「（ア）7.87　（イ）5.29」
++        → {"kind": "open", "parts": [{"label": "ア", "answer": "7.87", "unit": ""}, ...]}
++    """
++    import unicodedata
++
++    parts = INPUT_PART_RE.findall(answer)
++    if qtype == "truefalse":
++        items = [{"label": lab, "answer": val.strip()} for lab, val in parts]
++        if not items or any(i["answer"] not in ("○", "×") for i in items):
++            raise ValueError(f"line {line_no}: ○×の正解を読み取れません: {answer!r}")
++        return {"kind": "tf", "items": items}
++    raw_parts = parts or [("", answer)]
++    out = []
++    for lab, val in raw_parts:
++        val = val.strip()
++        m = re.match(r"^([0-9０-９,，.．]+)\s*(.*)$", val)
++        if not m:
++            raise ValueError(f"line {line_no}: 記述式の正解を読み取れません: {answer!r}")
++        num = unicodedata.normalize("NFKC", m.group(1)).replace(",", "")
++        out.append({"label": lab, "answer": num, "unit": m.group(2).strip()})
++    return {"kind": "open", "parts": out}
++
++
++def input_row_to_obj(row: dict, line_no: int, year: int, qno: int, field: str, qtype: str, answer: str) -> dict:
++    from tools.build_past_question_pages import build_materials_html, materials_after_stem
++
++    if not answer:
++        raise ValueError(f"line {line_no}: 正答なし year={year} no={qno}")
++    after = materials_after_stem(row)
++    text = norm(row.get("stem")) if after else build_plain_text(row)
++    obj: dict = {
++        "id": year * 100 + qno,
++        "year": year,
++        "num": qno,
++        "field": field,
++        "text": text,
++        # opts・ans は既存の集計（u.answers[id].ans === q.ans）と互換にするための形式上の値。
++        # 正解なら 0、不正解なら -1 を記録する。opts[0] は公式の正解（一覧などで表示される）。
++        "opts": [answer],
++        "ans": 0,
++        "exp": norm(row.get("explanation")) or "（解説は未入力です。）",
++        "input": parse_input_answer(qtype, answer, line_no),
++    }
++    if after:
++        rest = build_plain_text({**row, "stem": ""})
++        if rest and rest != "（問題文なし）":
++            obj["textAfter"] = rest
 +    materials_html = build_materials_html(row)
 +    if materials_html:
 +        obj["materialsHtml"] = materials_html

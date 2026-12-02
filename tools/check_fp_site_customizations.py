@@ -149,6 +149,14 @@ def main() -> int:
                     errors.append(f"{label}: 資料の画像 {src} が public_site に配置されていません（patch 06）")
                 elif src not in text:
                     errors.append(f"{label}: 資料の画像が問題ページに表示されていません")
+    # 記述・○×（FP2級実技）はアプリで入力して解答する（exam-site-data-past.js の "input"）
+    n_input_rows = sum(1 for r in (_rows(fp2_csv) if fp2_csv.is_file() else []) if r.get("type") in ("open", "truefalse"))
+    fp2_js = ROOT / "fp2" / "exam-site-data-past.js"
+    n_input_js = fp2_js.read_text(encoding="utf-8").count('"input": {') if fp2_js.is_file() else 0
+    if n_input_rows and n_input_js != n_input_rows:
+        errors.append(f"FP2級実技: 記述・○×問題 {n_input_rows} 問のうち、アプリの入力式データは {n_input_js} 問です（patch 04）")
+    if "function submitInputAnswer(" not in (ROOT / "index.html").read_text(encoding="utf-8"):
+        errors.append("index.html: 記述・○×問題の入力式解答（submitInputAnswer）がありません")
     r_j = subprocess.run([sys.executable, "tools/fp2_jitsugi.py", "--check"], cwd=ROOT,
                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     if r_j.returncode != 0:

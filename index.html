@@ -549,6 +549,24 @@ h2.section-label .tip-icon{width:13px;height:13px;font-size:9px}
 .opt.wrong{border-color:var(--red);background:var(--red-s)}
 .opt-num{font-family:var(--mono);font-size:14px;color:var(--text3);flex-shrink:0;padding-top:4px;min-width:16px;font-weight:500}
 .opt.correct .opt-num{color:var(--green)}
+/* 記述式・○×式（FP2級実技）の入力欄 */
+.q-input-form{display:flex;flex-direction:column;gap:12px}
+.q-input-row{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:12px 14px;border:1.5px solid var(--border2);border-radius:var(--r);background:#fff;box-shadow:var(--sh);font-size:var(--fs-body)}
+.q-input-label{font-weight:700;min-width:3.2em}
+.q-input-row.correct{border-color:var(--green);background:var(--grn-s)}
+.q-input-row.wrong{border-color:var(--red,#d33);background:var(--red-s,#fdeeee)}
+.q-tf-choice{display:inline-flex;gap:8px}
+.q-tf-choice button{min-width:3.2em;padding:6px 14px;border-radius:999px;border:1.5px solid var(--border2);background:#fff;font-size:1.05em;cursor:pointer}
+.q-tf-choice button[aria-pressed="true"]{border-color:var(--ink,#333);background:var(--ink,#333);color:#fff}
+.q-tf-choice button:disabled{cursor:default}
+.q-open-input{width:9em;max-width:60vw;padding:8px 10px;border:1.5px solid var(--border2);border-radius:8px;font-size:1.05em;text-align:right}
+.q-input-unit{color:var(--text2,#555)}
+.q-input-official{width:100%;font-size:var(--fs-sub);color:var(--text2,#555)}
+.q-input-submit{align-self:flex-start;padding:10px 22px;border-radius:999px;border:none;background:var(--ink,#333);color:#fff;font-size:var(--fs-body);font-weight:700;cursor:pointer}
+.q-input-submit:disabled{opacity:.45;cursor:default}
+.q-input-msg{color:var(--red,#d33);font-size:var(--fs-sub);min-height:1em;margin:0}
+.q-input-note{font-size:var(--fs-sub);color:var(--text3,#777);margin:0}
+#q-body .q-quiz-after{white-space:pre-line;margin-top:.75rem}
 .opt.wrong .opt-num{color:var(--red)}
 
 /* ===== EXPLANATION BOX ===== */
@@ -4664,6 +4682,13 @@ function renderQuizQuestionBody(q){
   matWrap.className='q-quiz-materials';
   matWrap.innerHTML=materials;
   el.appendChild(matWrap);
+  // 資料の後に続く文（空欄のある記述・（ア）〜（エ）の記述）。FP2級実技
+  if(q&&q.textAfter){
+    const afterEl=document.createElement('div');
+    afterEl.className='q-quiz-after';
+    afterEl.textContent=formatExamQuestionBodyText(q.textAfter);
+    el.appendChild(afterEl);
+  }
 }
 function updateOptsKeyHint(show,optCount){
   const el=document.getElementById('opts-key-hint');
@@ -4689,6 +4714,11 @@ function renderQScoreReplay(sr){
     <span class="q-meta-item q-meta-year"><span class="q-meta-value">${sourceLabel}</span></span>${starsHTML}`;
   updateBookmarkButton(q);
   renderQuizQuestionBody(q);
+  if(q.input){
+    document.getElementById('opts').innerHTML=buildInputAnswerForm(q,sr.inputValues||[]);
+    showInputAnswerResult(q,sr.inputValues||[]);
+    updateOptsKeyHint(false);
+  }else{
   document.getElementById('opts').innerHTML=q.opts.map((o,j)=>
     `<div class="opt disabled" id="opt${j}"><span class="opt-num">${j+1}</span><span>${o}</span></div>`).join('');
   updateOptsKeyHint(false);
@@ -4696,6 +4726,7 @@ function renderQScoreReplay(sr){
     if(j===q.ans) el.classList.add('correct');
     else if(j===i&&!correct) el.classList.add('wrong');
   });
+  }
   const diagramHTML=q.diagram?buildDiagram(q.diagram):'';
   const kaisetsuHTML=(quizState.mode==='past'||!q.kaisetsu)?'':buildKaisetsu(q.kaisetsu,q);
   const isOrig=!!q.unit;
@@ -4750,9 +4781,14 @@ function renderQ(){ window.scrollTo({top:0,behavior:"instant"});
 	    <span class="q-meta-item q-meta-year"><span class="q-meta-value">${sourceLabel}</span></span>${starsHTML}`;
 	  updateBookmarkButton(q);
 	  renderQuizQuestionBody(q);
+  if(q.input){
+    document.getElementById('opts').innerHTML=buildInputAnswerForm(q);
+    updateOptsKeyHint(false);
+  }else{
   document.getElementById('opts').innerHTML=q.opts.map((o,i)=>
     `<div class="opt" id="opt${i}" onclick="pickOpt(${i})"><span class="opt-num">${i+1}</span><span>${o}</span></div>`).join('');
   updateOptsKeyHint(true,q.opts.length);
+  }
   document.getElementById('q-result').innerHTML='';
   showNextBtn(false, null);
   renderBookmarkNote(q, 'bookmark-note-wrap');
@@ -4813,6 +4849,126 @@ function pickOpt(i){
   checkMissionAllComplete();
   renderBookmarkNote(q, 'bookmark-note-wrap');
 }
+
+// ===== 記述式・○×式（FP2級実技）の解答 =====
+// q.input = {kind:'tf', items:[{label,answer:'○'|'×'}]} または {kind:'open', parts:[{label,answer,unit}]}
+// 判定後は既存の集計と互換にするため、正解なら q.ans（0）、不正解なら -1 を u.answers に記録する。
+function escInputHtml(t){return String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function inputAnswerItems(q){return q.input.kind==='tf'?q.input.items:q.input.parts;}
+function buildInputAnswerForm(q,values){
+  const done=Array.isArray(values)&&values.length>0;
+  const items=inputAnswerItems(q);
+  const rows=items.map((it,k)=>{
+    const lab=it.label?`（${escInputHtml(it.label)}）`:'解答';
+    if(q.input.kind==='tf'){
+      const v=done?values[k]:'';
+      const btn=m=>`<button type="button" aria-pressed="${v===m}" ${done?'disabled':''} onclick="pickInputTf(${k},'${m}')">${m}</button>`;
+      return `<div class="q-input-row" id="qin-row${k}"><span class="q-input-label">${lab}</span><span class="q-tf-choice" role="group" aria-label="${lab}の○×">${btn('○')}${btn('×')}</span></div>`;
+    }
+    const v=done?escInputHtml(values[k]):'';
+    return `<div class="q-input-row" id="qin-row${k}"><label class="q-input-label" for="qin${k}">${lab}</label><input class="q-open-input" id="qin${k}" type="text" inputmode="decimal" autocomplete="off" value="${v}" ${done?'disabled':''}><span class="q-input-unit">${escInputHtml(it.unit||'')}</span></div>`;
+  }).join('');
+  const note=q.input.kind==='tf'?'各記述について、適切なものは○、不適切なものは×を選んでください。':'数値を半角・全角どちらでも入力できます（カンマは不要）。';
+  return `<form class="q-input-form" onsubmit="submitInputAnswer(event)" novalidate>${rows}
+    <p class="q-input-msg" id="qin-msg" role="alert"></p>
+    <button type="submit" class="q-input-submit" id="qin-submit" ${done?'disabled':''}>解答する</button>
+    <p class="q-input-note">${note}本試験の記述式・○×式と同じ形で解答します。</p></form>`;
+}
+function pickInputTf(k,mark){
+  const row=document.getElementById('qin-row'+k);
+  if(!row)return;
+  row.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.textContent===mark)));
+}
+function normalizeInputNumber(v){
+  let t=String(v||'').normalize('NFKC').replace(/[,，\s]/g,'');
+  const m=/^[-+]?\d*\.?\d+/.exec(t);
+  return m?Number(m[0]):NaN;
+}
+function readInputValues(q){
+  return inputAnswerItems(q).map((it,k)=>{
+    if(q.input.kind==='tf'){
+      const on=document.querySelector(`#qin-row${k} button[aria-pressed="true"]`);
+      return on?on.textContent:'';
+    }
+    const el=document.getElementById('qin'+k);
+    return el?el.value.trim():'';
+  });
+}
+function inputItemCorrect(q,it,v){
+  if(q.input.kind==='tf')return v===it.answer;
+  const a=normalizeInputNumber(it.answer),b=normalizeInputNumber(v);
+  return Number.isFinite(a)&&Number.isFinite(b)&&Math.abs(a-b)<1e-9;
+}
+function showInputAnswerResult(q,values){
+  inputAnswerItems(q).forEach((it,k)=>{
+    const row=document.getElementById('qin-row'+k);
+    if(!row)return;
+    const ok=inputItemCorrect(q,it,values[k]);
+    row.classList.add(ok?'correct':'wrong');
+    if(!ok){
+      const off=document.createElement('span');
+      off.className='q-input-official';
+      off.textContent='正解：'+it.answer+(it.unit||'');
+      row.appendChild(off);
+    }
+  });
+}
+function submitInputAnswer(e){
+  if(e)e.preventDefault();
+  if(quizState.scoreReplayMode)return;
+  const btn=document.getElementById('qin-submit');
+  if(!btn||btn.disabled)return;
+  const q=quizState.queue[quizState.idx];
+  if(!q||!q.input)return;
+  const values=readInputValues(q);
+  const msg=document.getElementById('qin-msg');
+  if(values.some(v=>!v)){
+    if(msg)msg.textContent=q.input.kind==='tf'?'すべての記述に○か×を選んでください。':'すべての空欄に数値を入力してください。';
+    return;
+  }
+  if(q.input.kind==='open'&&values.some(v=>!Number.isFinite(normalizeInputNumber(v)))){
+    if(msg)msg.textContent='数値で入力してください（例：879240）。';
+    return;
+  }
+  if(msg)msg.textContent='';
+  clearInterval(timer);
+  btn.disabled=true;
+  document.querySelectorAll('.q-input-form input, .q-input-form .q-tf-choice button').forEach(el=>{el.disabled=true;});
+  const correct=inputAnswerItems(q).every((it,k)=>inputItemCorrect(q,it,values[k]));
+  const i=correct?q.ans:-1;
+  const elapsed=(Date.now()-quizState.startTime)/1000;
+  const u=getUserData();
+  u.answers[q.id]={ans:i,time:elapsed,date:Date.now()};
+  if(quizState.fromReview) recordReviewMissionAction(u);
+  if(correct){
+    u.streak=(u.streak||0)+1;
+    u.bestStreak=Math.max(u.bestStreak||0,u.streak);
+  }else{
+    u.streak=0;
+  }
+  bumpDailyAnswerAttemptCount(u);
+  saveUser(u); quizState.sessionResults.push({q,picked:i,correct,time:elapsed,inputValues:values});
+  scheduleStudyDiaryNudgeCheck();
+  saveAnswerToSupabase(q,i,correct,elapsed);
+  showInputAnswerResult(q,values);
+  const feedbackLabel=correct
+    ? `<div class="answer-feedback correct">${STREAK_MSGS[u.streak||0]||'正解'}</div>`
+    : `<div class="answer-feedback wrong">不正解</div>`;
+  document.getElementById('q-result').innerHTML=`
+    <div class="exp-box ${correct?'exp-correct':'exp-wrong'}">
+      ${feedbackLabel}
+      <div class="exp-text">${q.exp}</div>
+      <div class="exp-time">解答時間: ${elapsed.toFixed(1)}s</div>
+    </div>`;
+  showNextBtn(true, null);
+  const newBadges=checkAndAwardBadges({correct,sessionResults:quizState.sessionResults,u});
+  if(newBadges.length) saveUser(u);
+  enqueueBadgeEarnPopups(newBadges);
+  checkMissionAllComplete();
+  renderBookmarkNote(q, 'bookmark-note-wrap');
+}
+window.submitInputAnswer=submitInputAnswer;
+window.pickInputTf=pickInputTf;
 
 function buildDiagram(d){
   if(!d)return '';
