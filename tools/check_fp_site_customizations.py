@@ -121,6 +121,39 @@ def main() -> int:
             errors.append(f"FP2級 {year}年 第{qno}問: 静的ページがありません")
         elif "覚え方・注意点" not in text or _snippet(r["explanation_correct"]) not in text:
             errors.append(f"FP2級 {year}年 第{qno}問: 検証済みの解説がそのまま表示されていません")
+    # FP2級 実技（data/fp2_jitsugi/ → 問61〜100）：公式の正解・資料の画像が表示されているか
+    n_jitsugi = 0
+    for r in _rows(fp2_csv) if fp2_csv.is_file() else []:
+        year, qno = int(r["exam_year"]), int(r["question_no"])
+        jitsugi = qno > 60
+        n_jitsugi += jitsugi
+        label = f"FP2級{'実技' if jitsugi else ''} {year}年 第{qno}問"
+        page = ROOT / f"fp2/q/past/y{year}/q{qno:02d}/index.html"
+        text = page.read_text(encoding="utf-8") if page.is_file() else ""
+        if not text:
+            continue  # ページなしは上のループで報告済み
+        if not jitsugi:
+            pass
+        elif "正解未収録" in r.get("tags", "") or "正解・解説は解答資料の公表後" in text:
+            errors.append(f"{label}: 正解が未収録のままです（data/fp2_jitsugi/ を確認）")
+        elif html.escape(r["correct"]) not in text:
+            errors.append(f"{label}: 公式の正解が問題ページに表示されていません")
+        did = r.get("diagram_id", "")
+        if did:
+            spec = json.loads((ROOT / "data" / "question_diagrams" / f"{did}.json").read_text(encoding="utf-8"))
+            for sec in spec.get("sections", []):
+                src = sec.get("src", "")
+                if not (ROOT / src).is_file():
+                    errors.append(f"{label}: 資料の画像 {src} がありません（tools/extract_fp2_jitsugi_figures.py）")
+                elif PUBLIC.is_dir() and not (PUBLIC / src).is_file():
+                    errors.append(f"{label}: 資料の画像 {src} が public_site に配置されていません（patch 06）")
+                elif src not in text:
+                    errors.append(f"{label}: 資料の画像が問題ページに表示されていません")
+    r_j = subprocess.run([sys.executable, "tools/fp2_jitsugi.py", "--check"], cwd=ROOT,
+                         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    if r_j.returncode != 0:
+        errors.append("FP2級実技: CSV が正本と一致しません（tools/fp2_jitsugi.py --check）:\n" + r_j.stdout.strip())
+
     if (ROOT / "data" / "fp2_past_explanations").is_dir() and n_fp2 == 0:
         errors.append("FP2級: 検証済み解説が fp2/data/past_questions.csv に反映されていません（tools/import_fp2_past_questions.py）")
 
@@ -203,11 +236,17 @@ def main() -> int:
     index = (ROOT / "index.html").read_text(encoding="utf-8")
     if not re.search(r"\.exp-text\{[^}]*white-space:pre-line", index):
         errors.append("index.html: 過去問解説（.exp-text）の改行保持 CSS がありません")
+    if "#page-quiz .q-pdf-figure img{" not in index:
+        errors.append("index.html: 資料画像（.q-pdf-figure img）を画面幅に収める CSS がありません")
+    if ".q-pdf-figure img" not in (ROOT / "q-materials.css").read_text(encoding="utf-8"):
+        errors.append("q-materials.css: 資料画像（.q-pdf-figure img）の CSS がありません")
     if not re.search(r"\.ichi-result-exp\{[^}]*white-space:pre-line", index):
         errors.append("index.html: 一問一答解説（.ichi-result-exp）の改行保持 CSS がありません")
     if PUBLIC.is_dir():
         if not (PUBLIC / "q-materials.css").is_file():
             errors.append("public_site/q-materials.css がありません（tools/prepare_public_site.sh の配置対象を確認）")
+        if not (PUBLIC / "fp2" / "q-materials.css").is_file():
+            errors.append("public_site/fp2/q-materials.css がありません（tools/build_fp2_site.py の SHELL_FILES を確認）")
         if not (PUBLIC / "fp2" / "index.html").is_file():
             errors.append("public_site/fp2/index.html がありません（FP2級サイトがビルドされていません）")
     else:
@@ -231,7 +270,7 @@ def main() -> int:
             file=sys.stderr,
         )
         return 1
-    print(f"FP固有の修正の検査: OK（FP3級過去問 {len(past)} 問・一問一答・FP2級過去問 {n_fp2} 問・実践演習 FP3級{n_prac}問／FP2級{n_fp2_prac}問・資料・CSS・配置）")
+    print(f"FP固有の修正の検査: OK（FP3級過去問 {len(past)} 問・一問一答・FP2級過去問 {n_fp2} 問（うち実技 {n_jitsugi} 問）・実践演習 FP3級{n_prac}問／FP2級{n_fp2_prac}問・資料・CSS・配置）")
     return 0
 
 

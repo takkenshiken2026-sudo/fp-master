@@ -9,12 +9,13 @@
 
 | パッチ | 対象ファイル | 内容 |
 |---|---|---|
-| 01-build_past_question_pages.patch | tools/build_past_question_pages.py | 過去問ページに資料（表・図）を表示、検証済み解説をそのまま表示 |
+| 01-build_past_question_pages.patch | tools/build_past_question_pages.py | 過去問ページに資料（表・図）を表示、検証済み解説をそのまま表示、FP2級実技の記述・○×問題の公式の正解を表示 |
 | 02-build_practice_ichimon_pages.patch | tools/build_practice_ichimon_pages.py | 一問一答の検証済み解説をそのまま表示 |
-| 03-q_explanation.patch | tools/q_explanation.py | 検証済み解説の描画処理 |
-| 04-csv_to_exam_site_past_js.patch | tools/csv_to_exam_site_past_js.py | アプリ用データに資料（materialsHtml）を出力 |
+| 03-q_explanation.patch | tools/q_explanation.py | 検証済み解説の描画処理（記述・○×問題は「ほかの選択肢」なし） |
+| 04-csv_to_exam_site_past_js.patch | tools/csv_to_exam_site_past_js.py | アプリ用データに資料（materialsHtml）を出力、採点できない記述・○×問題はアプリから除外 |
 | 05-validate_public_content.patch | tools/validate_public_content.py | 公表問題の伏せ字（×××・△△△）を問題ページで許容 |
-| 06-prepare_public_site.patch | tools/prepare_public_site.sh | q-materials.css を公開フォルダへ配置 |
+| 06-prepare_public_site.patch | tools/prepare_public_site.sh | q-materials.css と FP2級実技の資料画像（assets/q-diagrams/fp2-*.png）を公開フォルダへ配置 |
+| 07-validate_csv.patch | tools/validate_csv.py | 記述・○×問題（FP2級実技）の正解を文字列で許容 |
 
 ## テンプレ同期のあとにやること
 

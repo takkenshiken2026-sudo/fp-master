@@ -1,0 +1,11 @@
+{
+ "type": "fp_materials",
+ "position": "after_stem",
+ "sections": [
+  {
+   "type": "pdf_figure",
+   "src": "assets/q-diagrams/fp2-jitsugi-202605-q026.png",
+   "alt": "＜資料＞ 注１：奥行価格補正率（２０ｍ以上２４ｍ未満） １.００ 注２：借地権割合 ７０％ 注３：借家権割合 ３０％ （５００ｍ2） ２０ｍ ２５ｍ ３００Ｃ"
+  }
+ ]
+}

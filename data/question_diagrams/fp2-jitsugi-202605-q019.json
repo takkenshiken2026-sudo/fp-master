@@ -1,0 +1,11 @@
+{
+ "type": "fp_materials",
+ "position": "after_stem",
+ "sections": [
+  {
+   "type": "pdf_figure",
+   "src": "assets/q-diagrams/fp2-jitsugi-202605-q019.png",
+   "alt": "＜資料＞ 支給される退職一時金 ２,２００万円 勤続期間 ３５年１０ヵ月"
+  }
+ ]
+}

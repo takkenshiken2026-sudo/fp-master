@@ -1,0 +1,11 @@
+{
+ "type": "fp_materials",
+ "position": "after_stem",
+ "sections": [
+  {
+   "type": "pdf_figure",
+   "src": "assets/q-diagrams/fp2-jitsugi-202605-q015.png",
+   "alt": "＜資料＞ 保険の種類 養老保険 保険契約者（保険料負担者）および 満期保険金受取人 株式会社ＡＹ 被保険者 役員・従業員 死亡保険金受取人 被保険者の遺族"
+  }
+ ]
+}

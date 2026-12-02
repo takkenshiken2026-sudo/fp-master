@@ -1,8 +1,8 @@
 diff --git a/tools/build_past_question_pages.py b/tools/build_past_question_pages.py
-index 475ba6261e30e7dc68c7c207a10bc3f44144b7bf..1baabb3d9d800d6e3c7ccae039728edd654187df 100644
+index 475ba6261e30e7dc68c7c207a10bc3f44144b7bf..6b3133602e25313b9852cf3396f3bb8e09b2023f 100644
 --- a/tools/build_past_question_pages.py
 +++ b/tools/build_past_question_pages.py
-@@ -99,6 +99,19 @@ def parse_correct(raw: str, *, max_choice: int = 5) -> int | str | None:
+@@ -99,6 +99,30 @@ def parse_correct(raw: str, *, max_choice: int = 5) -> int | str | None:
      return cor
  
  
@@ -19,31 +19,73 @@ index 475ba6261e30e7dc68c7c207a10bc3f44144b7bf..1baabb3d9d800d6e3c7ccae039728edd
 +    return diagram_body_html(diagram_id) or ""
 +
 +
++def materials_after_stem(row: dict) -> bool:
++    """資料を設問文の直後（前文・記述より前）に置く問か（data/question_diagrams の position）。
++
++    FP2級実技は「設問文 → 資料 → 空欄のある文・（ア）〜（エ）の記述」の順で読む問題が多いため。
++    """
++    from tools.question_diagram import load_diagram
++
++    data = load_diagram(norm(row.get("diagram_id"))) or {}
++    return str(data.get("position") or "") == "after_stem"
++
++
  def build_stem_html(row: dict) -> str:
      from tools.q_stem_format import format_past_stem_html
      from tools.past_question_text import clean_past_field
-@@ -638,6 +651,7 @@ def page_dict(row: dict, line_no: int) -> dict:
+@@ -109,6 +133,10 @@ def build_stem_html(row: dict) -> str:
+     br = "<br>\n"
+     if stem:
+         parts.append(format_past_stem_html(stem))
++    if materials_after_stem(row):
++        materials = build_materials_html(row)
++        if materials:
++            parts.append(materials)
+     if preamble:
+         parts.append(f"<p>{html.escape(preamble).replace(chr(10), br)}</p>")
+     stmts: list[tuple[str, str]] = []
+@@ -622,6 +650,9 @@ def page_dict(row: dict, line_no: int) -> dict:
+     cor = parse_correct_page_value(
+         cor_raw, extended=extended_correct_answers(), max_choice=max_choice
+     )
++    if typ in ("open", "truefalse") and cor_raw and not pending:
++        # 記述式・○×式（FP2級実技）：公式の正解をそのまま表示する
++        cor = cor_raw
+     if cor is None and not inv and not pending:
+         if extended_correct_answers() and is_valid_correct(cor_raw, max_choice=max_choice):
+             cor = cor_raw
+@@ -638,6 +669,8 @@ def page_dict(row: dict, line_no: int) -> dict:
          "category": cat,
          "type": typ,
          "stem_html": build_stem_html(row),
-+        "materials_html": build_materials_html(row),
++        "materials_html": "" if materials_after_stem(row) else build_materials_html(row),
++        "has_materials": bool(build_materials_html(row)),
          "stem_plain": stem_plain,
          "opts": opts,
          "correct": cor,
-@@ -674,6 +688,12 @@ def build_question_html(
+@@ -674,6 +707,12 @@ def build_question_html(
      canonical = public_url(base_url, page["rel_path"])
      root_idx = rel_to_root(rel_path)
      css_href = rel_css(rel_path)
 +    materials_css_link = (
 +        f'\n<link rel="stylesheet" href="{html.escape(css_href.split("?")[0].replace("site-pages.css", "q-materials.css"))}">'
-+        if page.get("materials_html")
++        if page.get("materials_html") or page.get("has_materials")
 +        else ""
 +    )
 +    materials_block = f'\n    {page["materials_html"]}' if page.get("materials_html") else ""
      theme_href = rel_theme_css(rel_path)
  
      opts_html = "".join(
-@@ -714,7 +734,7 @@ def build_question_html(
+@@ -702,6 +741,8 @@ def build_question_html(
+             + html.escape(page["note"] or "公式の扱いを確認してください")
+             + "）。学習用に選択肢のみ掲載します。</p>"
+         )
++    elif page.get("type") in ("open", "truefalse"):
++        ans_block = f'<p>正答は <strong>{html.escape(str(page["correct"]))}</strong> です。</p>'
+     else:
+         ans_block = f'<p>正答は <strong>（{page["correct"]}）</strong> です。</p>'
+ 
+@@ -714,7 +755,7 @@ def build_question_html(
          badges.append('<span class="q-badge q-badge-warn">出題無効</span>')
      badge_html = ("<p class=\"q-badges\">" + " ".join(badges) + "</p>") if badges else ""
  
@@ -52,7 +94,7 @@ index 475ba6261e30e7dc68c7c207a10bc3f44144b7bf..1baabb3d9d800d6e3c7ccae039728edd
      similar_html = build_similar_questions_html(
          page,
          rel_path,
-@@ -779,7 +799,7 @@ def build_question_html(
+@@ -779,7 +820,7 @@ def build_question_html(
  <meta name="twitter:card" content="summary_large_image">
  {HEAD_FONTS}
  <link rel="stylesheet" href="{html.escape(css_href)}">
@@ -61,7 +103,7 @@ index 475ba6261e30e7dc68c7c207a10bc3f44144b7bf..1baabb3d9d800d6e3c7ccae039728edd
  <script type="application/ld+json">
  {json.dumps(json_ld, ensure_ascii=False, indent=2)}
  </script>
-@@ -796,7 +816,7 @@ def build_question_html(
+@@ -796,7 +837,7 @@ def build_question_html(
    {lead_html}
    <section class="q-block" aria-labelledby="q-stem-h">
      <h2 id="q-stem-h" class="q-h2">問題</h2>

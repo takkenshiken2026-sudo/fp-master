@@ -65,6 +65,9 @@ def row_to_obj(row: dict, line_no: int) -> dict | None:
         return None
     if is_pending_past_answer(row):
         return None
+    if norm(row.get("type")) in ("open", "truefalse"):
+        # 記述式・○×式（FP2級実技）はアプリで採点できないため、静的ページだけに掲載する
+        return None
     year = int(row["exam_year"])
     qno = int(row["question_no"])
     cat = norm(row.get("category"))

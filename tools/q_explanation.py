@@ -1221,6 +1221,9 @@ def is_reviewed_row(row: dict, *, ichimon: bool = False) -> bool:
         return False
     if ichimon:
         return bool(norm(row.get("explanation_opposite")))
+    if norm(row.get("type")) in ("open", "truefalse"):
+        # 記述式・○×式（FP2級実技）は選択肢がないので「ほかの選択肢」は不要
+        return True
     return bool(norm(row.get("explanation_choices")))
 
 

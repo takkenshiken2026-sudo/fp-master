@@ -1,0 +1,11 @@
+{
+ "type": "fp_materials",
+ "position": "after_stem",
+ "sections": [
+  {
+   "type": "pdf_figure",
+   "src": "assets/q-diagrams/fp2-jitsugi-202505-q003.png",
+   "alt": "＜資料＞ ［長谷川さんが保有するＲＭ投資信託の収益分配金受取時の状況］ 収益分配前の個別元本：１０,８００円 収益分配前の基準価額：１１,４００円 収益分配金：１,０００円 収益分配後の基準価額：１０,４００円"
+  }
+ ]
+}

@@ -28,6 +28,7 @@ SHELL_FILES = (
     "site-knowledge-hub-index.js",
     "site-priority-index.js",
     "seo-editorial.css",
+    "q-materials.css",  # 過去問の資料（表・図・実技の資料画像）
     "favicon.ico",
     "robots.txt",
     ".nojekyll",

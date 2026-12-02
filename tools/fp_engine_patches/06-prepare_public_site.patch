@@ -1,5 +1,5 @@
 diff --git a/tools/prepare_public_site.sh b/tools/prepare_public_site.sh
-index ab0eb5569e50e79bf6484cbb5c4518eb56058aa2..09d8e786503339a06b2028978f0938e1e13e95a5 100755
+index ab0eb5569e50e79bf6484cbb5c4518eb56058aa2..4166d10dc8054714cc1bb9b2ac0f9b247976e67e 100755
 --- a/tools/prepare_public_site.sh
 +++ b/tools/prepare_public_site.sh
 @@ -16,6 +16,7 @@ for f in \
@@ -10,3 +10,15 @@ index ab0eb5569e50e79bf6484cbb5c4518eb56058aa2..09d8e786503339a06b2028978f0938e1
    seo-editorial.css \
    site-q-index.js \
    site-terms-index.js \
+@@ -88,6 +89,11 @@ if [[ -d "$ROOT/assets/brand" ]]; then
+   mkdir -p "$OUT/assets"
+   cp -R "$ROOT/assets/brand" "$OUT/assets/"
+ fi
++# FP2級の資料画像（実技・学科の問題 PDF から切り出したもの。/assets/q-diagrams/ で参照）
++if compgen -G "$ROOT/assets/q-diagrams/fp2-*.png" > /dev/null; then
++  mkdir -p "$OUT/assets/q-diagrams"
++  cp "$ROOT"/assets/q-diagrams/fp2-*.png "$OUT/assets/q-diagrams/"
++fi
+ if [[ -d "$ROOT/images/affiliate" ]]; then
+   mkdir -p "$OUT/images"
+   cp -R "$ROOT/images/affiliate" "$OUT/images/"

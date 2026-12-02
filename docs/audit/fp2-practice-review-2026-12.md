@@ -47,7 +47,6 @@ FP3級と同じ基準（計算の型ごとに最大6問を index、残りは noi
 - 解説と正解の正本は `tools/review_fp2_practice.py`。本番ビルド `tools/fp_site_build.py` が毎回 CSV へ反映し、index 方針も再計算する。
 - `tools/check_fp_site_customizations.py` が毎回、正解の再計算（`--check`）、実践演習ページの解説表示、noindex とサイトマップの整合、FP2級サイトマップの `/fp2` と robots.txt の参照を検査する。
 
-## 7. 残っている作業
+## 7. 残っていた作業（対応済み）
 
-- **FP2級 実技（80問）**：正解の情報がないため未検証。日本FP協会の公式の解答（PDF）が必要。
-- **FP2級 2026年 第55問の親族関係図**：同上。
+- FP2級 実技（80問）と2026年学科 第55問の親族関係図は、日本FP協会の公式の解答 PDF を取得して対応した（`docs/audit/fp2-jitsugi-review-2026-12.md`）。

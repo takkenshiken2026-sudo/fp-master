@@ -1,0 +1,11 @@
+{
+ "type": "fp_materials",
+ "position": "after_stem",
+ "sections": [
+  {
+   "type": "pdf_figure",
+   "src": "assets/q-diagrams/fp2-jitsugi-202605-q008.png",
+   "alt": "＜資料＞ 幅員６ｍ市道 （２４０ｍ2） ・ 第二種住居地域 ・ 防火地域 ・ 指定建蔽率 ６０％ ・ 指定容積率 ４００％ ・ 前面道路の幅員に対する 法定乗数 ４／１０ １２ｍ ２０ｍ"
+  }
+ ]
+}

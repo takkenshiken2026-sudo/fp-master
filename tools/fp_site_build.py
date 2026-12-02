@@ -43,6 +43,11 @@ SPA_CSS_FIXES = [
     # (修正前の記述にだけ一致するパターン, 置換後)
     (re.compile(r"(\.exp-text\{color:var\(--text\);margin-bottom:10px)\}"), r"\1;white-space:pre-line}"),
     (re.compile(r"(\.ichi-result-exp\{[^}]*?)white-space:normal\}"), r"\1white-space:pre-line}"),
+    # FP2級実技の資料画像（pdf_figure）を画面幅に収める
+    (
+        re.compile(r"(#page-quiz \.q-fp-table-wrap\{margin:\.85rem 0\})(?!\n#page-quiz \.q-pdf-figure)"),
+        r"\1\n#page-quiz .q-pdf-figure{margin:.85rem 0}\n#page-quiz .q-pdf-figure img{display:block;max-width:100%;height:auto;background:#fff}",
+    ),
 ]
 
 

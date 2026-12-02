@@ -112,6 +112,17 @@ def build_materials_html(row: dict) -> str:
     return diagram_body_html(diagram_id) or ""
 
 
+def materials_after_stem(row: dict) -> bool:
+    """資料を設問文の直後（前文・記述より前）に置く問か（data/question_diagrams の position）。
+
+    FP2級実技は「設問文 → 資料 → 空欄のある文・（ア）〜（エ）の記述」の順で読む問題が多いため。
+    """
+    from tools.question_diagram import load_diagram
+
+    data = load_diagram(norm(row.get("diagram_id"))) or {}
+    return str(data.get("position") or "") == "after_stem"
+
+
 def build_stem_html(row: dict) -> str:
     from tools.q_stem_format import format_past_stem_html
     from tools.past_question_text import clean_past_field
@@ -122,6 +133,10 @@ def build_stem_html(row: dict) -> str:
     br = "<br>\n"
     if stem:
         parts.append(format_past_stem_html(stem))
+    if materials_after_stem(row):
+        materials = build_materials_html(row)
+        if materials:
+            parts.append(materials)
     if preamble:
         parts.append(f"<p>{html.escape(preamble).replace(chr(10), br)}</p>")
     stmts: list[tuple[str, str]] = []
@@ -635,6 +650,9 @@ def page_dict(row: dict, line_no: int) -> dict:
     cor = parse_correct_page_value(
         cor_raw, extended=extended_correct_answers(), max_choice=max_choice
     )
+    if typ in ("open", "truefalse") and cor_raw and not pending:
+        # 記述式・○×式（FP2級実技）：公式の正解をそのまま表示する
+        cor = cor_raw
     if cor is None and not inv and not pending:
         if extended_correct_answers() and is_valid_correct(cor_raw, max_choice=max_choice):
             cor = cor_raw
@@ -651,7 +669,8 @@ def page_dict(row: dict, line_no: int) -> dict:
         "category": cat,
         "type": typ,
         "stem_html": build_stem_html(row),
-        "materials_html": build_materials_html(row),
+        "materials_html": "" if materials_after_stem(row) else build_materials_html(row),
+        "has_materials": bool(build_materials_html(row)),
         "stem_plain": stem_plain,
         "opts": opts,
         "correct": cor,
@@ -690,7 +709,7 @@ def build_question_html(
     css_href = rel_css(rel_path)
     materials_css_link = (
         f'\n<link rel="stylesheet" href="{html.escape(css_href.split("?")[0].replace("site-pages.css", "q-materials.css"))}">'
-        if page.get("materials_html")
+        if page.get("materials_html") or page.get("has_materials")
         else ""
     )
     materials_block = f'\n    {page["materials_html"]}' if page.get("materials_html") else ""
@@ -722,6 +741,8 @@ def build_question_html(
             + html.escape(page["note"] or "公式の扱いを確認してください")
             + "）。学習用に選択肢のみ掲載します。</p>"
         )
+    elif page.get("type") in ("open", "truefalse"):
+        ans_block = f'<p>正答は <strong>{html.escape(str(page["correct"]))}</strong> です。</p>'
     else:
         ans_block = f'<p>正答は <strong>（{page["correct"]}）</strong> です。</p>'
 

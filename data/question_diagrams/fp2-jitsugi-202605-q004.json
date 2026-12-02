@@ -1,0 +1,11 @@
+{
+ "type": "fp_materials",
+ "position": "after_stem",
+ "sections": [
+  {
+   "type": "pdf_figure",
+   "src": "assets/q-diagrams/fp2-jitsugi-202605-q004.png",
+   "alt": "＜資料＞ 表面利率：年０.５０％ 購入価格：額面１００円につき１００.５０円 償還価格：額面１００円につき１００.００円 残存期間：８年"
+  }
+ ]
+}

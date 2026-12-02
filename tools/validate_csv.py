@@ -179,6 +179,13 @@ class Validator:
             if not self.norm(row.get("explanation")):
                 self.error(path, line, "explanation が空です（正解未収録の記述・○×問題）")
             return
+        if qtype in ("open", "truefalse"):
+            # 記述式・○×式（FP2級実技）：correct は公式の正解の文字列（例「879,240円」「（ア）○　（イ）×」）
+            if not self.norm(row.get("correct")):
+                self.error(path, line, "correct が空です（記述・○×問題は公式の正解を入れてください）")
+            if not self.norm(row.get("explanation")):
+                self.error(path, line, "explanation が空です（記述・○×問題）")
+            return
         choices = [self.norm(row.get(f"choice_{i}")) for i in range(1, 9)]
         max_choice = max([i for i, value in enumerate(choices, start=1) if value] or [4])
         if qtype not in ("open", "truefalse"):

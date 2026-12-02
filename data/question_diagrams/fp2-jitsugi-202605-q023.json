@@ -1,0 +1,11 @@
+{
+ "type": "fp_materials",
+ "position": "after_stem",
+ "sections": [
+  {
+   "type": "pdf_figure",
+   "src": "assets/q-diagrams/fp2-jitsugi-202605-q023.png",
+   "alt": "＜相続人等関係図＞ 孫Ｂ 二男の妻 二男 （相続放棄） 配偶者 被相続人 孫Ａ 長男 長男の妻 （すでに死亡）"
+  }
+ ]
+}

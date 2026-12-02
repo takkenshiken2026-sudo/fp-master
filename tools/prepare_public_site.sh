@@ -89,6 +89,11 @@ if [[ -d "$ROOT/assets/brand" ]]; then
   mkdir -p "$OUT/assets"
   cp -R "$ROOT/assets/brand" "$OUT/assets/"
 fi
+# FP2級の資料画像（実技・学科の問題 PDF から切り出したもの。/assets/q-diagrams/ で参照）
+if compgen -G "$ROOT/assets/q-diagrams/fp2-*.png" > /dev/null; then
+  mkdir -p "$OUT/assets/q-diagrams"
+  cp "$ROOT"/assets/q-diagrams/fp2-*.png "$OUT/assets/q-diagrams/"
+fi
 if [[ -d "$ROOT/images/affiliate" ]]; then
   mkdir -p "$OUT/images"
   cp -R "$ROOT/images/affiliate" "$OUT/images/"

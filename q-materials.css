@@ -413,3 +413,24 @@
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
+
+/* FP2級実技 — 問題 PDF から切り出した資料画像（pdf_figure） */
+.q-static-page .q-pdf-figure {
+  margin: 0.85rem 0;
+}
+.q-static-page .q-pdf-figure img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  background: #fff;
+}
+.q-static-page .q-pdf-figure-note {
+  margin-top: 0.25rem;
+  font-size: 0.8rem;
+  color: var(--muted, #666);
+}
+@media (min-width: 768px) {
+  .q-static-page .q-pdf-figure-note {
+    display: none;
+  }
+}

@@ -1,8 +1,8 @@
 diff --git a/tools/q_explanation.py b/tools/q_explanation.py
-index 55fd2507f2ad0f008231ac761ebc60594b02b9f5..695a3cc4c5da9518719226410aa9f023877ab0df 100644
+index 55fd2507f2ad0f008231ac761ebc60594b02b9f5..b61c5d12a1b32fa25f761a9a54d05e314b25a078 100644
 --- a/tools/q_explanation.py
 +++ b/tools/q_explanation.py
-@@ -1212,10 +1212,90 @@ def build_choice_commentary(page: dict, row: dict) -> list[tuple[int, str, str]]
+@@ -1212,10 +1212,93 @@ def build_choice_commentary(page: dict, row: dict) -> list[tuple[int, str, str]]
      return items
  
  
@@ -16,6 +16,9 @@ index 55fd2507f2ad0f008231ac761ebc60594b02b9f5..695a3cc4c5da9518719226410aa9f023
 +        return False
 +    if ichimon:
 +        return bool(norm(row.get("explanation_opposite")))
++    if norm(row.get("type")) in ("open", "truefalse"):
++        # 記述式・○×式（FP2級実技）は選択肢がないので「ほかの選択肢」は不要
++        return True
 +    return bool(norm(row.get("explanation_choices")))
 +
 +
@@ -94,7 +97,7 @@ index 55fd2507f2ad0f008231ac761ebc60594b02b9f5..695a3cc4c5da9518719226410aa9f023
  
      mode = _extended_question_mode(page, row)
      if mode == "combination":
-@@ -1389,8 +1469,10 @@ def infer_ichimon_opposite_note(page: dict, row: dict) -> str:
+@@ -1389,8 +1472,10 @@ def infer_ichimon_opposite_note(page: dict, row: dict) -> str:
      return dedupe_prose("\n\n".join(parts))
  
  

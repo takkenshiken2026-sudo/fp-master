@@ -1,0 +1,11 @@
+{
+ "type": "fp_materials",
+ "position": "after_stem",
+ "sections": [
+  {
+   "type": "pdf_figure",
+   "src": "assets/q-diagrams/fp2-jitsugi-202605-q039.png",
+   "alt": "運営主体 後期高齢者医療広域連合 被保険者 原則として、以下の①または②に該当する者 ① ( ア ）以上の者 ② 一定の障害状態にある旨の認定を受けた６５歳以上（ ア ）未満の者 保険料の徴収 ( イ ）が徴収 一部負担金の割合 被保険者の所得等に応じ医療費の（ ウ ）"
+  }
+ ]
+}

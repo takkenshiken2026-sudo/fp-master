@@ -1,0 +1,11 @@
+{
+ "type": "fp_materials",
+ "position": "after_stem",
+ "sections": [
+  {
+   "type": "pdf_figure",
+   "src": "assets/q-diagrams/fp2-jitsugi-202505-q037.png",
+   "alt": "＜資料＞ 氏名 続柄 年齢 備考 年収（前年） 井上 和義 本人 ３８歳 会社員 給与収入５８０万円 知代 妻 ３５歳 会社員 給与収入３５０万円 彩華 長女 ５歳 保育園児 － ※当年３月３１日時点のデータであるものとする。"
+  }
+ ]
+}
