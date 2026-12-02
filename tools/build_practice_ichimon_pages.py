@@ -29,6 +29,7 @@ if str(REPO_ROOT) not in sys.path:
 
 from tools.q_explanation import build_explanation_html, build_ichimon_explanation_html  # noqa: E402
 from tools.site_config import resolve_site_root
+from tools.seo_utils import NOINDEX_ROBOTS_META  # noqa: E402
 
 ROOT = resolve_site_root()
 from tools.q_content_quality import (  # noqa: E402
@@ -85,6 +86,23 @@ from tools.site_config import brand_name, category_order, clean_origin, exam_nam
 from tools.seo_editorial_chrome import seo_brand_asset_tags
 
 PRACTICE_CSV = ROOT / "data" / "practice_questions.csv"
+PRACTICE_INDEX_POLICY = ROOT / "data" / "practice_index_policy.json"
+
+
+def _load_practice_noindex() -> set[int]:
+    """サイト固有の index 方針（data/practice_index_policy.json）。無ければ全ページ index。
+
+    数値だけを入れ替えた派生問題のページを noindex にし、検索エンジン上の重複を減らす。
+    """
+    import json
+
+    if not PRACTICE_INDEX_POLICY.is_file():
+        return set()
+    data = json.loads(PRACTICE_INDEX_POLICY.read_text(encoding="utf-8"))
+    return {int(q) for q in data.get("noindex", [])}
+
+
+PRACTICE_NOINDEX = _load_practice_noindex()
 ICHIMON_CSV = ROOT / "data" / "ichimon_questions.csv"
 Q_ROOT = ROOT / "q"
 BASE_DEFAULT = clean_origin()
@@ -444,7 +462,7 @@ def build_practice_question_html(
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>{html.escape(title)}</title>
 <meta name="description" content="{html.escape(desc)}">
-{ROBOTS_INDEX_FOLLOW}
+{NOINDEX_ROBOTS_META if page["qno"] in PRACTICE_NOINDEX else ROBOTS_INDEX_FOLLOW}
 <link rel="canonical" href="{html.escape(canonical)}">
 <meta property="og:type" content="article">
 <meta property="og:title" content="{html.escape(title)}">

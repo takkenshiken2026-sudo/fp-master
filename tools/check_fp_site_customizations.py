@@ -135,6 +135,23 @@ def main() -> int:
         tail = "\n".join(r2.stdout.strip().splitlines()[-8:])
         errors.append("実践演習: 正解の検証または解説の一致確認に失敗しました（tools/review_fp3_practice.py）:\n" + tail)
 
+    # 実践演習の index 方針（data/practice_index_policy.json）がページとサイトマップに反映されているか
+    policy_path = ROOT / "data" / "practice_index_policy.json"
+    if policy_path.is_file():
+        policy = json.loads(policy_path.read_text(encoding="utf-8"))
+        noindex = set(policy.get("noindex", []))
+        bad = []
+        for q in noindex:
+            page = ROOT / f"q/practice/p{int(q):03d}/index.html"
+            if page.is_file() and "noindex" not in page.read_text(encoding="utf-8")[:4000]:
+                bad.append(q)
+        if bad:
+            errors.append(f"実践演習: noindex 方針の {len(bad)} ページに noindex が付いていません（例：第{sorted(bad)[0]}問。patch 02 を確認）")
+        sm = (ROOT / "sitemap.xml").read_text(encoding="utf-8") if (ROOT / "sitemap.xml").is_file() else ""
+        leaked = [q for q in noindex if f"q/practice/p{int(q):03d}/" in sm]
+        if leaked:
+            errors.append(f"実践演習: noindex の {len(leaked)} ページがサイトマップに含まれています")
+
     # --- 3. CSV と解説の正本の一致 ---
     r = subprocess.run(
         [sys.executable, "tools/apply_fp3_reviewed_explanations.py", "--check"],

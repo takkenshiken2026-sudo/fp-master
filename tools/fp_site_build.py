@@ -117,6 +117,7 @@ def main() -> int:
     run([py, "tools/build_fp3_gakka_family_trees.py"])
     run([py, "tools/apply_fp3_reviewed_explanations.py"])
     run([py, "tools/review_fp3_practice.py", "--write"])
+    run([py, "tools/select_fp3_practice_index.py", "--write"])
 
     print("== 4. 全体ビルド")
     run([py, "tools/build_all.py"])
