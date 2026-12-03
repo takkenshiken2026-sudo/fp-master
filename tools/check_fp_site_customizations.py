@@ -250,6 +250,20 @@ def main() -> int:
         tail = "\n".join(l for l in r_law.stdout.splitlines() if l.startswith("NG"))[:2000]
         errors.append("法改正: 改正前の値が現行の値として残っています（tools/check_law_parameters.py）:\n" + tail)
 
+    # data/noindex_terms.txt の用語ページが noindex になり、サイトマップから外れているか（patch 08）
+    nl_path = ROOT / "data" / "noindex_terms.txt"
+    if nl_path.is_file():
+        sm_root = (ROOT / "sitemap.xml").read_text(encoding="utf-8") if (ROOT / "sitemap.xml").is_file() else ""
+        for line in nl_path.read_text(encoding="utf-8").splitlines():
+            name = line.strip()
+            if not name or name.startswith("#"):
+                continue
+            page = ROOT / "terms" / name
+            if page.is_file() and "noindex" not in page.read_text(encoding="utf-8")[:4000]:
+                errors.append(f"terms/{name}: noindex が付いていません（patch 08・data/noindex_terms.txt）")
+            if f"/terms/{name}" in sm_root:
+                errors.append(f"terms/{name}: noindex の用語ページがサイトマップに含まれています")
+
     # --- 3. CSV と解説の正本の一致 ---
     r = subprocess.run(
         [sys.executable, "tools/apply_fp3_reviewed_explanations.py", "--check"],

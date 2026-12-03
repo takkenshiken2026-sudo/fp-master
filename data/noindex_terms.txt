@@ -1,0 +1,15 @@
+# 検索エンジンに登録しない用語ページ（1行に1ファイル名）。tools/seo_utils.py が読み込み、
+# ページに noindex を付けてサイトマップから外す（patch 08）。
+# テンプレ由来の学習用語（FPの試験用語ではなく、本文も定型文のため内容が薄い）
+g-b6906635439a6cb9.html
+g-e9f85149d9d807d5.html
+g-e58a6daec6bcb468.html
+g-5738aaef210102b6.html
+g-90c6be42ee22c811.html
+g-c534b1a4c9d9bcba.html
+g-1db9d88d44642fbd.html
+g-ac9f580f84fbb0b3.html
+g-12630da2fa0d998e.html
+g-5f61441bd65fa3d6.html
+g-31f6c7bdc765c0d8.html
+g-922bdf20cb078185.html
