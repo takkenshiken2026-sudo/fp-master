@@ -25,10 +25,23 @@ SITEMAP_EXCLUDED_REL_PREFIXES: tuple[str, ...] = (
     "terms/mistakes/",
 )
 
+def _site_noindex_basenames() -> set[str]:
+    """サイト固有の noindex ページ（data/noindex_terms.txt。1行に1ファイル名、# はコメント）。"""
+    path = Path(__file__).resolve().parents[1] / "data" / "noindex_terms.txt"
+    if not path.is_file():
+        return set()
+    return {
+        line.strip()
+        for line in path.read_text(encoding="utf-8").splitlines()
+        if line.strip() and not line.lstrip().startswith("#")
+    }
+
+
 SITEMAP_EXCLUDED_BASENAMES: frozenset[str] = frozenset(
     {
         *WRITING_SAMPLE_SLUGS.values(),
         "g-diagram-demo.html",
+        *_site_noindex_basenames(),
     }
 )
 

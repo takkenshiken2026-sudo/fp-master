@@ -16,6 +16,7 @@
 | 05-validate_public_content.patch | tools/validate_public_content.py | 公表問題の伏せ字（×××・△△△）を問題ページで許容 |
 | 06-prepare_public_site.patch | tools/prepare_public_site.sh | q-materials.css と FP2級実技の資料画像（assets/q-diagrams/fp2-*.png）を公開フォルダへ配置 |
 | 07-validate_csv.patch | tools/validate_csv.py | 記述・○×問題（FP2級実技）の正解を文字列で許容 |
+| 08-seo_utils.patch | tools/seo_utils.py | `data/noindex_terms.txt` の用語ページに noindex を付けてサイトマップから外す |
 
 ## テンプレ同期のあとにやること
 

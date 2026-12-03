@@ -250,6 +250,27 @@ def main() -> int:
         tail = "\n".join(l for l in r_law.stdout.splitlines() if l.startswith("NG"))[:2000]
         errors.append("法改正: 改正前の値が現行の値として残っています（tools/check_law_parameters.py）:\n" + tail)
 
+    # data/noindex_terms.txt の用語ページが noindex になり、サイトマップから外れているか（patch 08）
+    nl_path = ROOT / "data" / "noindex_terms.txt"
+    if nl_path.is_file():
+        sm_root = (ROOT / "sitemap.xml").read_text(encoding="utf-8") if (ROOT / "sitemap.xml").is_file() else ""
+        for line in nl_path.read_text(encoding="utf-8").splitlines():
+            name = line.strip()
+            if not name or name.startswith("#"):
+                continue
+            page = ROOT / "terms" / name
+            if page.is_file() and "noindex" not in page.read_text(encoding="utf-8")[:4000]:
+                errors.append(f"terms/{name}: noindex が付いていません（patch 08・data/noindex_terms.txt）")
+            if f"/terms/{name}" in sm_root:
+                errors.append(f"terms/{name}: noindex の用語ページがサイトマップに含まれています")
+
+    # 記事本文の文字化け（語ごとに「—」で区切られた文）が残っていないか
+    for gpath in (ROOT / "data" / "guide_articles.csv", ROOT / "fp2" / "data" / "guide_articles.csv"):
+        for g in _rows(gpath) if gpath.is_file() else []:
+            for col, val in g.items():
+                if isinstance(val, str) and len(re.findall(r"—[^—\s]{1,3}—", val)) >= 8:
+                    errors.append(f"{gpath.relative_to(ROOT)} [{g.get('slug')}] {col}: 語ごとに「—」で区切られた文があります（読めない文章）")
+
     # --- 3. CSV と解説の正本の一致 ---
     r = subprocess.run(
         [sys.executable, "tools/apply_fp3_reviewed_explanations.py", "--check"],

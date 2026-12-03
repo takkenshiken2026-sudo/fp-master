@@ -5636,7 +5636,8 @@ function handleDailyFirstVisit(){
   // quiz-startが既に表示中なら即反映、そうでなければgotoPage('quiz-start')時に拾う
   const quizStartActive=document.getElementById('page-quiz-start')?.classList.contains('active');
   if(quizStartActive) renderDailyStatus();
-  forceShowDailyFirstVisitLetter(u, letterId);
+  // 問題ページの「アプリで演習する」から問題を直接開いたときは、問題の上に重ねて表示しない（レター一覧には保存済み）
+  if(!window.__appDeepLinked) forceShowDailyFirstVisitLetter(u, letterId);
 }
 
 function getBadgeShareColors(badge){
