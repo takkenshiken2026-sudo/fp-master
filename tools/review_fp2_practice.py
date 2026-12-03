@@ -594,8 +594,56 @@ def review(row: dict) -> Result | None:
     for fn in TYPES:
         res = fn(row)
         if res is not None:
-            return res
+            return _explain_unmatched(row, res)
     return None
+
+
+_UNMATCHED = ("この値にはなりません", "この金額にはなりません")
+
+
+def _choice_amount(text: str) -> tuple[float, str] | None:
+    """選択肢の数値と単位（％ / 万円 / 円 / 倍）。組み合わせの選択肢などは None。"""
+    t = flat(text)
+    if re.search(r"[①②]|（ア）|\(ア\)", t):
+        return None
+    m = re.fullmatch(r"約?([\d,.]+)\s*(％|%|倍)", t)
+    if m:
+        return float(m.group(1).replace(",", "")), "％" if m.group(2) in "％%" else "倍"
+    v = man_value(t)
+    if v is not None and re.fullmatch(r"約?[\d,億万円.]+", t):
+        return v, "万円"
+    return None
+
+
+def _explain_unmatched(row: dict, res: Result) -> Result:
+    """出どころを特定できない誤答の解説を、正しい値との差が分かる形にする（式は「正解の理由」にある）。"""
+    choices = [row.get(f"choice_{i}", "") for i in range(1, 5)]
+    if not res.correct_index or not 1 <= res.correct_index <= len(choices):
+        return res
+    cor = _choice_amount(choices[res.correct_index - 1])
+    if cor is None:
+        return res
+    for k, note in list(res.w.items()):
+        if not any(u in note for u in _UNMATCHED):
+            continue
+        got = _choice_amount(choices[k - 1])
+        if got is None or got[1] != cor[1]:
+            continue
+        diff = got[0] - cor[0]
+        if abs(diff) < 1e-12:
+            continue
+        unit = {"％": "ポイント", "倍": "倍", "万円": "万円"}[cor[1]]
+        d = fmt_num(abs(diff), 2) if cor[1] in ("％", "倍") else fmt_num(abs(diff))
+        shown = re.sub(r"\s+", " ", choices[k - 1]).strip()
+        right = re.sub(r"\s+", " ", choices[res.correct_index - 1]).strip()
+        res.w[k] = (
+            f"{shown}は、誤りです。正しい値は{right}で、この選択肢はそれより{d}{unit}"
+            f"{'高い' if diff > 0 else '低い'}値です。計算の手順は「正解の理由」のとおりです。"
+            if cor[1] != "万円" else
+            f"{shown}は、誤りです。正しい金額は{right}で、この選択肢はそれより{d}{unit}"
+            f"{'多い' if diff > 0 else '少ない'}金額です。計算の手順は「正解の理由」のとおりです。"
+        )
+    return res
 
 
 # ---------------------------------------------------------------- 修正
