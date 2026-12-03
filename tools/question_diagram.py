@@ -189,9 +189,13 @@ def render_pdf_figure(data: dict) -> str:
     if not src:
         return ""
     alt = html.escape(str(data.get("alt") or "試験資料図"))
+    url = "/" + src.lstrip("/")
+    # スマートフォンでは縮小表示になるため、タップで原寸の画像を開けるようにする
     return (
         '<figure class="q-pdf-figure" role="group">'
-        f'<img src="/{src.lstrip("/")}" alt="{alt}" loading="lazy" decoding="async">'
+        f'<a href="{url}" target="_blank" rel="noopener">'
+        f'<img src="{url}" alt="{alt}" loading="lazy" decoding="async"></a>'
+        '<figcaption class="q-pdf-figure-note">画像をタップすると拡大して表示します</figcaption>'
         "</figure>"
     )
 

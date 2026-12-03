@@ -29,6 +29,7 @@ if str(REPO_ROOT) not in sys.path:
 
 from tools.q_explanation import build_explanation_html, build_ichimon_explanation_html  # noqa: E402
 from tools.site_config import resolve_site_root
+from tools.seo_utils import NOINDEX_ROBOTS_META  # noqa: E402
 
 ROOT = resolve_site_root()
 from tools.q_content_quality import (  # noqa: E402
@@ -85,6 +86,23 @@ from tools.site_config import brand_name, category_order, clean_origin, exam_nam
 from tools.seo_editorial_chrome import seo_brand_asset_tags
 
 PRACTICE_CSV = ROOT / "data" / "practice_questions.csv"
+PRACTICE_INDEX_POLICY = ROOT / "data" / "practice_index_policy.json"
+
+
+def _load_practice_noindex() -> set[int]:
+    """サイト固有の index 方針（data/practice_index_policy.json）。無ければ全ページ index。
+
+    数値だけを入れ替えた派生問題のページを noindex にし、検索エンジン上の重複を減らす。
+    """
+    import json
+
+    if not PRACTICE_INDEX_POLICY.is_file():
+        return set()
+    data = json.loads(PRACTICE_INDEX_POLICY.read_text(encoding="utf-8"))
+    return {int(q) for q in data.get("noindex", [])}
+
+
+PRACTICE_NOINDEX = _load_practice_noindex()
 ICHIMON_CSV = ROOT / "data" / "ichimon_questions.csv"
 Q_ROOT = ROOT / "q"
 BASE_DEFAULT = clean_origin()
@@ -273,7 +291,7 @@ def build_practice_related_html(
 
     add(rel_href(rel_path, "q/index.html"), "過去問一覧")
     add(rel_href(rel_path, "q/ichimon/index.html"), "一問一答一覧")
-    add(rel_href(rel_path, "index.html#orig"), "アプリで演習する")
+    add(rel_href(rel_path, f"index.html#past-play-{PRACTICE_ID_BASE + page['qno']}"), "アプリで演習する")
 
     link_html = "".join(
         f'<a class="related-link" href="{html.escape(h)}">{html.escape(l)}</a>'
@@ -389,6 +407,9 @@ def build_practice_question_html(
             "is_exempt": False,
         },
         row,
+        # 検証済みの実践演習（要約を空にし、正解の理由・ほかの選択肢・覚え方を記入した行）は
+        # 推論で書き換えずそのまま表示する。未検証の行は従来の補完表示のまま。
+        verbatim=not norm(row.get("explanation_summary")),
     )
     similar_html = build_similar_questions_html(
         page,
@@ -441,7 +462,7 @@ def build_practice_question_html(
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>{html.escape(title)}</title>
 <meta name="description" content="{html.escape(desc)}">
-{ROBOTS_INDEX_FOLLOW}
+{NOINDEX_ROBOTS_META if page["qno"] in PRACTICE_NOINDEX else ROBOTS_INDEX_FOLLOW}
 <link rel="canonical" href="{html.escape(canonical)}">
 <meta property="og:type" content="article">
 <meta property="og:title" content="{html.escape(title)}">
@@ -483,7 +504,7 @@ def build_practice_question_html(
   </section>
   {similar_html}
   {related_html}
-  <p class="q-app-link"><a href="{html.escape(rel_href(rel_path, 'index.html#orig'))}">アプリで演習する</a></p>
+  <p class="q-app-link"><a href="{html.escape(rel_href(rel_path, f"index.html#past-play-{PRACTICE_ID_BASE + page['qno']}"))}">アプリで演習する</a></p>
 </main>
 {site_footer}
 {site_page_wrap_close()}
@@ -574,7 +595,7 @@ def build_ichimon_question_html(
         ],
     )
     site_footer = site_page_footer(rel_path, current="ichimon")
-    exp_html = build_ichimon_explanation_html(page, row)
+    exp_html = build_ichimon_explanation_html(page, row, verbatim=True)
     robots_meta = ichimon_robots_meta(page["id"])
 
     return f"""<!DOCTYPE html>

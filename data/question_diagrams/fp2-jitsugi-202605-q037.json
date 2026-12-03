@@ -1,0 +1,11 @@
+{
+ "type": "fp_materials",
+ "position": "after_stem",
+ "sections": [
+  {
+   "type": "pdf_figure",
+   "src": "assets/q-diagrams/fp2-jitsugi-202605-q037.png",
+   "alt": "＜資料＞ 氏名 続柄 年齢 備考 年収（前年） 鶴見 久明 本人 ４９歳 会社員 給与収入５４０万円 友恵 妻 ４８歳 会社員 給与収入４８０万円 彩華 長女 ２０歳 大学生 なし ※当年３月３１日時点のデータであるものとする。"
+  }
+ ]
+}

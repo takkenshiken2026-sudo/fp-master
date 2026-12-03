@@ -40,6 +40,7 @@ DESKTOP_JITSUGI = Path.home() / "Desktop/FP2級実技過去問データ/merged/f
 FP2_DATA = ROOT / "fp2" / "data"
 PAST_CSV = FP2_DATA / "past_questions.csv"
 SOURCE_DIR = ROOT / "data" / "source" / "fp2"
+REVIEWED_EXPLANATIONS_DIR = ROOT / "data" / "fp2_past_explanations"
 REPO_GAKKA = SOURCE_DIR / "fp2_gakka_past_questions_all.json"
 REPO_JITSUGI = SOURCE_DIR / "fp2_jitsugi_past_questions_all.json"
 DEFAULT_GAKKA = DESKTOP_GAKKA if DESKTOP_GAKKA.is_file() else REPO_GAKKA
@@ -84,6 +85,12 @@ JITSUGI_PENDING_EXPLANATION = (
 )
 
 STATEMENT_KEYS = ("statement_a", "statement_b", "statement_c", "statement_d")
+
+
+# 学科の図（公表 PDF g2_YYYY05_qa.pdf から切り出し。(年, 問番) → diagram_id）
+GAKKA_DIAGRAMS = {
+    ("2026", "55"): "fp2-gakka-202605-q055",  # 〈親族関係図〉（g2_202605_qa.pdf 31ページ）
+}
 
 
 def norm(s: object) -> str:
@@ -348,6 +355,26 @@ def main() -> int:
     past_rows = gakka_rows + jitsugi_rows
     past_rows.sort(key=lambda r: (int(r["exam_year"]), int(r["question_no"])))
 
+    # 検証済み解説（data/fp2_past_explanations/）を反映。JSON の解説は空のため、
+    # CSV を直接編集しても次の取り込みで消える。解説の正本はこちら。
+    from tools.apply_fp3_reviewed_explanations import merge_past_explanations
+
+    n_reviewed = merge_past_explanations(past_rows, REVIEWED_EXPLANATIONS_DIR, label="FP2級 ")
+
+    # 学科で図が取り込み元 JSON に入っていない問：公表 PDF から切り出した図（data/question_diagrams/）を付ける
+    for r in past_rows:
+        did = GAKKA_DIAGRAMS.get((str(r["exam_year"]), str(r["question_no"])))
+        if did:
+            r["diagram_id"] = did
+            # 図の見出しは画像に含まれるので、前文末尾の重複した見出しを除く
+            r["preamble"] = re.sub(r"\s*〈親族関係図〉\s*$", "", r.get("preamble") or "")
+
+    # 実技（問61〜100）は問題文・公式の正解・解説をすべて正本（data/fp2_jitsugi/）で上書きする。
+    # 問題 PDF から自動抽出した JSON は表が崩れ、正解も入っていないため。
+    from tools.fp2_jitsugi import apply_jitsugi
+
+    n_jitsugi = apply_jitsugi(past_rows) if jitsugi_rows else 0
+
     write_csv(PAST_CSV, PAST_COLUMNS, past_rows)
 
     if not args.no_copy_source:
@@ -364,6 +391,8 @@ def main() -> int:
         f"past_questions.csv: {len(past_rows)} 行"
         f"（学科 {gakka_count} + 実技 {jitsugi_count} / {', '.join(map(str, years))}年）"
     )
+    print(f"検証済み解説: {n_reviewed} 問（{REVIEWED_EXPLANATIONS_DIR.relative_to(ROOT)}）")
+    print(f"FP2級実技（正本で上書き）: {n_jitsugi} 問（data/fp2_jitsugi/）")
     print(f"出力: {PAST_CSV}")
     print("次: python3 tools/build_fp2_site.py")
     return 0

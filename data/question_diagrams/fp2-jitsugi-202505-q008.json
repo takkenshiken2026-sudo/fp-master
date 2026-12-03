@@ -1,0 +1,11 @@
+{
+ "type": "fp_materials",
+ "position": "after_stem",
+ "sections": [
+  {
+   "type": "pdf_figure",
+   "src": "assets/q-diagrams/fp2-jitsugi-202505-q008.png",
+   "alt": "＜資料＞ （２４０ｍ2） ・ 第一種住居地域 ・ 指定建蔽率 ６０％ ・ 指定容積率 ３００％ ・ 前面道路の幅員に対する 法定乗数 ４／１０ 幅員６ｍ市道 ２０ｍ １２ｍ 幅員１０ｍ市道"
+  }
+ ]
+}

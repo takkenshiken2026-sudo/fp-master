@@ -1,0 +1,11 @@
+{
+ "type": "fp_materials",
+ "position": "after_stem",
+ "sections": [
+  {
+   "type": "pdf_figure",
+   "src": "assets/q-diagrams/fp2-jitsugi-202605-q038.png",
+   "alt": "［出勤状況］ ２日 （水） ３日 （木） ４日 （金） ５日 （土） ６日 （日） ７日 （月） ８日 （火） 出勤 １日 （火） ９日 （水） 休業 休業 休業 出勤 休業 休業 休業 休業 １０日 （木） 休業開始日 ▲ 休業"
+  }
+ ]
+}

@@ -1,0 +1,147 @@
+diff --git a/tools/build_past_question_pages.py b/tools/build_past_question_pages.py
+index 475ba6261e30e7dc68c7c207a10bc3f44144b7bf..ed35c55ed7f170cdb92df367f9ab13eb4f2c5ad3 100644
+--- a/tools/build_past_question_pages.py
++++ b/tools/build_past_question_pages.py
+@@ -99,6 +99,36 @@ def parse_correct(raw: str, *, max_choice: int = 5) -> int | str | None:
+     return cor
+ 
+ 
++def build_materials_html(row: dict) -> str:
++    """問題の資料（表・親族関係図・土地図）。data/question_diagrams/{diagram_id}.json から描画。
++
++    8d6b2006 のテンプレ同期で削除されていたため復元（実技の「下記＜資料＞」が表示されない不具合）。
++    """
++    diagram_id = norm(row.get("diagram_id"))
++    if not diagram_id:
++        return ""
++    from tools.question_diagram import diagram_body_html
++
++    return diagram_body_html(diagram_id) or ""
++
++
++def app_play_href(page: dict) -> str:
++    """アプリでこの問題を直接開くリンク（index.html#past-play-<問題ID>）。ID がなければ過去問の画面。"""
++    app_id = page.get("app_id")
++    return f"index.html#past-play-{app_id}" if app_id else "index.html#past"
++
++
++def materials_after_stem(row: dict) -> bool:
++    """資料を設問文の直後（前文・記述より前）に置く問か（data/question_diagrams の position）。
++
++    FP2級実技は「設問文 → 資料 → 空欄のある文・（ア）〜（エ）の記述」の順で読む問題が多いため。
++    """
++    from tools.question_diagram import load_diagram
++
++    data = load_diagram(norm(row.get("diagram_id"))) or {}
++    return str(data.get("position") or "") == "after_stem"
++
++
+ def build_stem_html(row: dict) -> str:
+     from tools.q_stem_format import format_past_stem_html
+     from tools.past_question_text import clean_past_field
+@@ -109,6 +139,10 @@ def build_stem_html(row: dict) -> str:
+     br = "<br>\n"
+     if stem:
+         parts.append(format_past_stem_html(stem))
++    if materials_after_stem(row):
++        materials = build_materials_html(row)
++        if materials:
++            parts.append(materials)
+     if preamble:
+         parts.append(f"<p>{html.escape(preamble).replace(chr(10), br)}</p>")
+     stmts: list[tuple[str, str]] = []
+@@ -493,7 +527,7 @@ def parse_related_link_tokens(
+         elif kind == "review":
+             add(rel_href(rel_path, "index.html#review"), label or "復習リスト")
+         elif kind == "practice":
+-            add(rel_href(rel_path, "index.html#past"), label or "アプリで演習する")
++            add(rel_href(rel_path, app_play_href(page)), label or "アプリで演習する")
+         elif kind == "field":
+             cat = page.get("category") or ""
+             if field_hub_page_exists(cat):
+@@ -564,7 +598,7 @@ def build_related_links_html(
+         add_auto(rel_href(rel_path, href_rel), title)
+ 
+     add_auto(rel_href(rel_path, "index.html#review"), "復習リストで解き直す")
+-    add_auto(rel_href(rel_path, "index.html#past"), "アプリで演習する")
++    add_auto(rel_href(rel_path, app_play_href(page)), "アプリで演習する")
+ 
+     if not links:
+         return ""
+@@ -622,6 +656,9 @@ def page_dict(row: dict, line_no: int) -> dict:
+     cor = parse_correct_page_value(
+         cor_raw, extended=extended_correct_answers(), max_choice=max_choice
+     )
++    if typ in ("open", "truefalse") and cor_raw and not pending:
++        # 記述式・○×式（FP2級実技）：公式の正解をそのまま表示する
++        cor = cor_raw
+     if cor is None and not inv and not pending:
+         if extended_correct_answers() and is_valid_correct(cor_raw, max_choice=max_choice):
+             cor = cor_raw
+@@ -638,6 +675,8 @@ def page_dict(row: dict, line_no: int) -> dict:
+         "category": cat,
+         "type": typ,
+         "stem_html": build_stem_html(row),
++        "materials_html": "" if materials_after_stem(row) else build_materials_html(row),
++        "has_materials": bool(build_materials_html(row)),
+         "stem_plain": stem_plain,
+         "opts": opts,
+         "correct": cor,
+@@ -674,6 +713,12 @@ def build_question_html(
+     canonical = public_url(base_url, page["rel_path"])
+     root_idx = rel_to_root(rel_path)
+     css_href = rel_css(rel_path)
++    materials_css_link = (
++        f'\n<link rel="stylesheet" href="{html.escape(css_href.split("?")[0].replace("site-pages.css", "q-materials.css"))}">'
++        if page.get("materials_html") or page.get("has_materials")
++        else ""
++    )
++    materials_block = f'\n    {page["materials_html"]}' if page.get("materials_html") else ""
+     theme_href = rel_theme_css(rel_path)
+ 
+     opts_html = "".join(
+@@ -702,6 +747,8 @@ def build_question_html(
+             + html.escape(page["note"] or "公式の扱いを確認してください")
+             + "）。学習用に選択肢のみ掲載します。</p>"
+         )
++    elif page.get("type") in ("open", "truefalse"):
++        ans_block = f'<p>正答は <strong>{html.escape(str(page["correct"]))}</strong> です。</p>'
+     else:
+         ans_block = f'<p>正答は <strong>（{page["correct"]}）</strong> です。</p>'
+ 
+@@ -714,7 +761,7 @@ def build_question_html(
+         badges.append('<span class="q-badge q-badge-warn">出題無効</span>')
+     badge_html = ("<p class=\"q-badges\">" + " ".join(badges) + "</p>") if badges else ""
+ 
+-    exp_html = build_explanation_html(page, row)
++    exp_html = build_explanation_html(page, row, verbatim=True)
+     similar_html = build_similar_questions_html(
+         page,
+         rel_path,
+@@ -779,7 +826,7 @@ def build_question_html(
+ <meta name="twitter:card" content="summary_large_image">
+ {HEAD_FONTS}
+ <link rel="stylesheet" href="{html.escape(css_href)}">
+-<link rel="stylesheet" href="{html.escape(theme_href)}">
++<link rel="stylesheet" href="{html.escape(theme_href)}">{materials_css_link}
+ <script type="application/ld+json">
+ {json.dumps(json_ld, ensure_ascii=False, indent=2)}
+ </script>
+@@ -796,7 +843,7 @@ def build_question_html(
+   {lead_html}
+   <section class="q-block" aria-labelledby="q-stem-h">
+     <h2 id="q-stem-h" class="q-h2">問題</h2>
+-    <div class="q-stem">{page["stem_html"]}</div>
++    <div class="q-stem">{page["stem_html"]}</div>{materials_block}
+   </section>
+   {opts_section}
+   <section class="q-block q-answer" aria-labelledby="q-ans-h">
+@@ -809,7 +856,7 @@ def build_question_html(
+   </section>
+   {similar_html}
+   {related_html}
+-  <p class="q-app-link"><a href="{html.escape(rel_href(rel_path, 'index.html#past'))}">アプリで演習する</a></p>
++  <p class="q-app-link"><a href="{html.escape(rel_href(rel_path, app_play_href(page)))}">アプリで演習する</a></p>
+ </main>
+ {site_footer}
+ {site_page_wrap_close()}

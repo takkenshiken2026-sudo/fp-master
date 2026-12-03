@@ -1,0 +1,11 @@
+{
+ "type": "fp_materials",
+ "position": "after_stem",
+ "sections": [
+  {
+   "type": "pdf_figure",
+   "src": "assets/q-diagrams/fp2-jitsugi-202505-q005.png",
+   "alt": "＜資料＞ 株価 １,２７０円 １株当たり当期純利益 ２４０円 １株当たり純資産 １,１６０円 １株当たり総資産 ６,４００円 １株当たり年間配当金 １００円"
+  }
+ ]
+}

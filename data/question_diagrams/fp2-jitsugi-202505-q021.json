@@ -1,0 +1,11 @@
+{
+ "type": "fp_materials",
+ "position": "after_stem",
+ "sections": [
+  {
+   "type": "pdf_figure",
+   "src": "assets/q-diagrams/fp2-jitsugi-202505-q021.png",
+   "alt": "＜資料＞ ［器具・備品の状況］ 取得価額：２０万円 法定耐用年数：４年 当年中の事業の用に供した月数：３ヵ月 ［耐用年数表（抜粋）］ 法定耐用年数 定額法の償却率 定率法の償却率 ４年 ０.２５０ ０.５００"
+  }
+ ]
+}

@@ -24,13 +24,17 @@ def _dim_bracket_h(x1: float, x2: float, y: float, label: str) -> str:
     )
 
 
-def _dim_bracket_v(x: float, y1: float, y2: float, label: str) -> str:
+def _dim_bracket_v(x: float, y1: float, y2: float, label: str, *, label_side: str = "left") -> str:
     mid = (y1 + y2) / 2
+    if label_side == "right":
+        tx, anchor = x + 8, "start"
+    else:
+        tx, anchor = x - 12, "end"
     return (
         f'<line x1="{x}" y1="{y1}" x2="{x}" y2="{y2}" stroke="#111" stroke-width="{LINE}"/>'
         f'<line x1="{x - 4}" y1="{y1}" x2="{x + 4}" y2="{y1}" stroke="#111" stroke-width="{LINE}"/>'
         f'<line x1="{x - 4}" y1="{y2}" x2="{x + 4}" y2="{y2}" stroke="#111" stroke-width="{LINE}"/>'
-        f'<text x="{x - 12}" y="{mid + 4}" text-anchor="end" font-family="{FONT}" font-size="12">{_esc(label)}</text>'
+        f'<text x="{tx}" y="{mid + 4}" text-anchor="{anchor}" font-family="{FONT}" font-size="12">{_esc(label)}</text>'
     )
 
 
@@ -92,16 +96,16 @@ def _svg_wrap(view_w: int, view_h: int, inner: str, *, title: str = "") -> str:
 
 
 def render_202405_q009() -> str:
-    fx, fy, fw, fh = 8, 8, 484, 132
+    fx, fy, fw, fh = 8, 8, 498, 132
     x, y, w, h = 32, 24, 150, 75
     plot = (
         f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="none" stroke="#111" stroke-width="{LINE}"/>'
         f'<text x="{x + w / 2}" y="{y + h / 2 + 5}" text-anchor="middle" font-family="{FONT}" font-size="14">４５０ｍ²</text>'
         + _dim_bracket_h(x, x + w, y - 14, "３０ｍ")
-        + _dim_bracket_v(x + w + 14, y, y + h, "１５ｍ")
+        + _dim_bracket_v(x + w + 14, y, y + h, "１５ｍ", label_side="right")
         + _road(y + h, y + h + 22, 12, 200, "幅員　６ｍ　市道")
         + _info_box(
-            238,
+            252,
             22,
             228,
             96,
@@ -109,12 +113,13 @@ def render_202405_q009() -> str:
                 "・ 近隣商業地域",
                 "・ 指定建蔽率　６０％",
                 "・ 指定容積率　４００％",
-                "・ 前面道路の幅員に対する法定乗数　６／１０",
+                "・ 前面道路の幅員に対する",
+                "　 法定乗数　６／１０",
             ],
         )
     )
     inner = _material_frame(fx, fy, fw, fh, plot)
-    return _svg_wrap(500, 148, inner, title="資料")
+    return _svg_wrap(514, 148, inner, title="資料")
 
 
 def render_202505_q009() -> str:
@@ -132,7 +137,7 @@ def render_202505_q009() -> str:
         f'<text x="{x0 + pw / 2}" y="{y0 + pd / 2 - 4}" text-anchor="middle" font-family="{FONT}" font-size="12">（甲土地）</text>'
         f'<text x="{x0 + pw / 2}" y="{y0 + pd / 2 + 12}" text-anchor="middle" font-family="{FONT}" font-size="11">１８０ｍ²</text>'
         + _dim_bracket_h(x0, x0 + pw, y0 - 12, "１８ｍ")
-        + _dim_bracket_v(x0 + pw + 12, y0, y0 + pd, "１０ｍ")
+        + _dim_bracket_v(x0 + pw + 12, y0, y0 + pd, "１０ｍ", label_side="right")
         + _road(y_road, y_road + road_h, x0 - 8, x0 + pw + 8, "幅員　３ｍ　市道")
         + f'<rect x="{x0}" y="{y_b}" width="{pw}" height="{pd}" fill="none" stroke="#111" stroke-width="{LINE}"/>'
         + f'<text x="{x0 + pw / 2}" y="{y_b + pd / 2 + 4}" text-anchor="middle" font-family="{FONT}" font-size="12">（乙土地）</text>'
@@ -154,41 +159,44 @@ def render_202505_q009() -> str:
 
 
 def render_202505_q020() -> str:
-    x, y, w, h = 48, 28, 120, 96
-    inner = (
+    fx, fy, fw, fh = 8, 8, 498, 170
+    x, y, w, h = 90, 34, 120, 96
+    plot = (
         f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="none" stroke="#111" stroke-width="{LINE}"/>'
         f'<text x="{x + w / 2}" y="{y + h / 2 + 5}" text-anchor="middle" font-family="{FONT}" font-size="14">１８０ｍ²</text>'
-        + _dim_bracket_h(x, x + w, y - 14, "１５ｍ")
+        + _dim_bracket_h(x, x + w, y - 12, "１５ｍ")
         + _dim_bracket_v(x - 14, y, y + h, "１２ｍ")
-        + _road(y + h, y + h + 24, 28, 188, "２４０Ｃ")
+        + _road(y + h, y + h + 24, 40, 260, "２４０Ｃ")
     )
-    return _svg_wrap(220, 168, inner)
+    inner = _material_frame(fx, fy, fw, fh, plot)
+    return _svg_wrap(514, 186, inner, title="資料")
 
 
 def render_202605_q009() -> str:
-    fx, fy, fw, fh = 8, 8, 464, 132
+    fx, fy, fw, fh = 8, 8, 498, 132
     x, y, w, h = 32, 24, 150, 75
     plot = (
         f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="none" stroke="#111" stroke-width="{LINE}"/>'
         f'<text x="{x + w / 2}" y="{y + h / 2 + 5}" text-anchor="middle" font-family="{FONT}" font-size="14">３００ｍ²</text>'
-        + _dim_bracket_h(x, x + w, y - 14, "３０ｍ")
-        + _dim_bracket_v(x + w + 14, y, y + h, "１５ｍ")
+        + _dim_bracket_h(x, x + w, y - 14, "２０ｍ")
+        + _dim_bracket_v(x + w + 14, y, y + h, "１５ｍ", label_side="right")
         + _road(y + h, y + h + 22, 12, 200, "幅員　６ｍ　市道")
         + _info_box(
             252,
             22,
-            190,
-            78,
+            228,
+            96,
             [
-                "・ 準工業地域",
+                "・ 商業地域",
                 "・ 指定建蔽率　８０％",
                 "・ 指定容積率　４００％",
-                "・ 敷地面積　３００ｍ²",
+                "・ 前面道路の幅員に対する",
+                "　 法定乗数　６／１０",
             ],
         )
     )
     inner = _material_frame(fx, fy, fw, fh, plot)
-    return _svg_wrap(480, 148, inner, title="資料")
+    return _svg_wrap(514, 148, inner, title="資料")
 
 
 RENDERERS = {

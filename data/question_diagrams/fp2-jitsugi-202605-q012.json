@@ -1,0 +1,11 @@
+{
+ "type": "fp_materials",
+ "position": "after_stem",
+ "sections": [
+  {
+   "type": "pdf_figure",
+   "src": "assets/q-diagrams/fp2-jitsugi-202605-q012.png",
+   "alt": "＜資料＞ 取得費：土地および建物とも不明であるため概算取得費とする。 譲渡価額（合計）：５,６００万円 譲渡費用（合計）：２１０万円 ※居住用財産を譲渡した場合の３,０００万円特別控除の特例の適用を受けるものとする。"
+  }
+ ]
+}

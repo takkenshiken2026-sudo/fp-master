@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import shutil
 import subprocess
@@ -27,6 +28,7 @@ SHELL_FILES = (
     "site-knowledge-hub-index.js",
     "site-priority-index.js",
     "seo-editorial.css",
+    "q-materials.css",  # 過去問の資料（表・図・実技の資料画像）
     "favicon.ico",
     "robots.txt",
     ".nojekyll",
@@ -81,6 +83,20 @@ def fp2_env() -> dict[str, str]:
         "EXAM_SITE_ROOT": str(FP2.resolve()),
         "PYTHONPATH": str(ROOT),
     }
+
+
+def fp2_public_base() -> str:
+    """FP2 サイトの公開 URL（siteOrigin＋basePath）。
+
+    build_sitemap.py の既定は siteOrigin だけで basePath（/fp2）を付けないため、
+    そのままだと fp2/sitemap.xml の URL が FP3 級のページ（/q/...）を指してしまう。
+    """
+    cfg = json.loads((FP2 / "site-config.json").read_text(encoding="utf-8"))
+    origin = str(cfg.get("siteOrigin") or "").rstrip("/")
+    base = str(cfg.get("basePath") or "").strip().rstrip("/")
+    if base and not base.startswith("/"):
+        base = "/" + base
+    return origin + base
 
 
 def run(cmd: list[str], *, optional: bool = False) -> bool:
@@ -146,7 +162,7 @@ def main() -> int:
         ([py, "tools/build_practice_ichimon_pages.py"], False),
         ([py, "tools/build_article_pages.py"], False),
         ([py, "tools/build_glossary_pages.py"], False),
-        ([py, "tools/build_sitemap.py"], True),
+        ([py, "tools/build_sitemap.py", "--base-url", fp2_public_base()], True),
     ]
     for cmd, optional in steps:
         if not run(cmd, optional=optional):

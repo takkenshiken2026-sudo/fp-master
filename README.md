@@ -66,6 +66,23 @@ python3 -m http.server 8765
 
 ## ビルドと検証
 
+**FPマスター（このリポジトリ）では `tools/fp_site_build.py` を使います。** GitHub Actions もこれを実行します。
+
+```bash
+python3 tools/fp_site_build.py
+```
+
+テンプレ同期で上書きされる共通ファイルへの FP 固有の修正（過去問の資料表示・検証済み解説の表示など）を
+`tools/fp_engine_patches/` から再適用し、`tools/build_all.py` を実行したあと、
+`tools/check_fp_site_customizations.py` で修正が生成物に反映されているかを検査します。
+`build_all.py` だけを実行すると、同期後に修正が消えていても気づけません。詳細は [tools/fp_engine_patches/README.md](tools/fp_engine_patches/README.md)。
+
+FP3級 過去問・一問一答の解説の正本は `data/fp3_past_explanations/`、FP2級 過去問（学科）は `data/fp2_past_explanations/`、FP2級 実技（問題文・公式の正解・解説）は `data/fp2_jitsugi/` です（CSV を直接編集しない。FP2級の CSV はビルドのたびに作り直されます）。
+
+法改正（税制改正・年金額の改定など）への対応は [docs/law-update-procedure.md](docs/law-update-procedure.md)。法改正で変わる数値の一覧は `data/law_parameters.py`、検査と使用箇所の一覧は `python3 tools/check_law_parameters.py`（本番ビルドでも毎回検査）。
+
+テンプレ共通の手順:
+
 ```bash
 python3 tools/build_all.py
 ```

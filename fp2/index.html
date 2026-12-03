@@ -370,7 +370,7 @@ h2.section-label .tip-icon{width:13px;height:13px;font-size:9px}
 .ichi-result-badge{font-size:var(--fs-sub);font-weight:var(--fw-strong);margin-bottom:6px}
 .ichi-result-badge.ok{color:#1a7a40}
 .ichi-result-badge.ng{color:#c0392b}
-.ichi-result-exp{font-size:var(--fs-body);color:var(--text2);line-height:1.75;overflow:visible;white-space:normal}
+.ichi-result-exp{font-size:var(--fs-body);color:var(--text2);line-height:1.75;overflow:visible;white-space:pre-line}
 .ichi-next-btn{width:100%;padding:13px;background:var(--ink);border:none;border-radius:var(--r);color:#fff;font-size:14px;font-weight:700;cursor:pointer;font-family:var(--font);transition:opacity .15s;display:none}
 .ichi-next-btn.show{display:block}
 .ichi-next-btn:hover{opacity:.82}
@@ -466,6 +466,8 @@ h2.section-label .tip-icon{width:13px;height:13px;font-size:9px}
 #page-quiz .q-fp-text-block{margin:.5rem 0;font-size:var(--fs-sub);line-height:1.8;color:var(--text)}
 #page-quiz .q-fp-text-block p{margin:0;word-break:keep-all;overflow-wrap:anywhere}
 #page-quiz .q-fp-table-wrap{margin:.85rem 0}
+#page-quiz .q-pdf-figure{margin:.85rem 0}
+#page-quiz .q-pdf-figure img{display:block;max-width:100%;height:auto;background:#fff}
 #page-quiz .q-fp-table-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;background:#fff;border:1px solid rgba(51,51,51,.28);border-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
 #page-quiz table.q-fp-table{border-collapse:collapse;width:100%;min-width:20rem;font-size:var(--fs-sub);color:var(--text);background:#fff}
 #page-quiz table.q-fp-table th,#page-quiz table.q-fp-table td{border:1px solid rgba(51,51,51,.22);padding:.45rem .6rem;vertical-align:middle;background:#fff}
@@ -547,6 +549,24 @@ h2.section-label .tip-icon{width:13px;height:13px;font-size:9px}
 .opt.wrong{border-color:var(--red);background:var(--red-s)}
 .opt-num{font-family:var(--mono);font-size:14px;color:var(--text3);flex-shrink:0;padding-top:4px;min-width:16px;font-weight:500}
 .opt.correct .opt-num{color:var(--green)}
+/* 記述式・○×式（FP2級実技）の入力欄 */
+.q-input-form{display:flex;flex-direction:column;gap:12px}
+.q-input-row{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:12px 14px;border:1.5px solid var(--border2);border-radius:var(--r);background:#fff;box-shadow:var(--sh);font-size:var(--fs-body)}
+.q-input-label{font-weight:700;min-width:3.2em}
+.q-input-row.correct{border-color:var(--green);background:var(--grn-s)}
+.q-input-row.wrong{border-color:var(--red,#d33);background:var(--red-s,#fdeeee)}
+.q-tf-choice{display:inline-flex;gap:8px}
+.q-tf-choice button{min-width:3.2em;padding:6px 14px;border-radius:999px;border:1.5px solid var(--border2);background:#fff;font-size:1.05em;cursor:pointer}
+.q-tf-choice button[aria-pressed="true"]{border-color:var(--ink,#333);background:var(--ink,#333);color:#fff}
+.q-tf-choice button:disabled{cursor:default}
+.q-open-input{width:9em;max-width:60vw;padding:8px 10px;border:1.5px solid var(--border2);border-radius:8px;font-size:1.05em;text-align:right}
+.q-input-unit{color:var(--text2,#555)}
+.q-input-official{width:100%;font-size:var(--fs-sub);color:var(--text2,#555)}
+.q-input-submit{align-self:flex-start;padding:10px 22px;border-radius:999px;border:none;background:var(--ink,#333);color:#fff;font-size:var(--fs-body);font-weight:700;cursor:pointer}
+.q-input-submit:disabled{opacity:.45;cursor:default}
+.q-input-msg{color:var(--red,#d33);font-size:var(--fs-sub);min-height:1em;margin:0}
+.q-input-note{font-size:var(--fs-sub);color:var(--text3,#777);margin:0}
+#q-body .q-quiz-after{white-space:pre-line;margin-top:.75rem}
 .opt.wrong .opt-num{color:var(--red)}
 
 /* ===== EXPLANATION BOX ===== */
@@ -556,7 +576,7 @@ h2.section-label .tip-icon{width:13px;height:13px;font-size:9px}
 .exp-verdict{font-weight:700;font-size:var(--fs-body);margin-bottom:8px;display:flex;align-items:center;gap:7px;font-family:var(--font)}
 .exp-correct .exp-verdict{color:var(--green)}
 .exp-wrong   .exp-verdict{color:var(--red)}
-.exp-text{color:var(--text);margin-bottom:10px}
+.exp-text{color:var(--text);margin-bottom:10px;white-space:pre-line}
 .exp-time{font-size:14px;color:var(--text3);font-family:var(--mono)}
 /* ===== RICH EXPLANATION (実践演習) ===== */
 .rich-exp{display:flex;flex-direction:column;gap:10px;margin-bottom:8px}
@@ -1361,7 +1381,7 @@ body.is-solving .site-footer{display:none!important}
 の算式により計算された金額を計上する。",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "正解は1です。キャッシュフロー表の各年次の金融資産残高は、一般に、前年末の金融資産残高を運用利率で増やした金額に、その年の年間収支を加えて求めます。式は、前年末の金融資産残高×(1＋運用利率)＋当年の年間収支です。"
+        "text": "キャッシュフロー表の金融資産残高は、前年末の残高を1年間運用利率で増やし、そこにその年の年間収支（収入－支出）を加えて求めます。式は「前年末の金融資産残高×（1＋運用利率）＋当年の年間収支」です。"
       }
     },
     {
@@ -1371,7 +1391,7 @@ body.is-solving .site-footer{display:none!important}
 る。",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "正解は3です。保険法では、保険給付を請求する権利および保険料の返還を請求する権利は、行使できる時から3年間行使しないときは時効により消滅します。保険金請求権の時効は3年と覚えます。"
+        "text": "保険法では、保険金などの保険給付を請求する権利と、保険料の返還を請求する権利は、行使できる時から3年間行使しないと時効により消滅します。"
       }
     },
     {
@@ -1381,7 +1401,7 @@ body.is-solving .site-footer{display:none!important}
 慮しないものとし、計算結果は表示単位の小数点以下第３位を四捨五入している。",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "正解は1です。固定利付債券の最終利回りは、{表面利率＋(額面100円－購入価格)÷残存期間}÷購入価格×100で求めます。{2円＋(100円－104円)÷5年}÷104円×100＝約1.154％となり、小数点以下第3位を四捨五入して1.15％です。"
+        "text": "最終利回り＝{表面利率＋（額面100円－購入価格）÷残存期間}÷購入価格×100です。{2.0＋（100－104）÷5}÷104×100＝（2.0－0.8）÷104×100＝1.1538…％。小数点以下第3位を四捨五入して1.15％です。"
       }
     },
     {
@@ -1390,7 +1410,7 @@ body.is-solving .site-footer{display:none!important}
 所得税における退職所得の金額の計算上、退職所得控除額は（   ）となる。",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "正解は2です。退職所得控除額は、勤続年数20年超の場合、800万円＋70万円×(勤続年数－20年)で計算します。勤続30年なので、800万円＋70万円×10年＝1,500万円です。"
+        "text": "勤続年数が20年を超える場合の退職所得控除額は、800万円＋70万円×（勤続年数－20年）です。勤続30年なので、800万円＋70万円×10年＝1,500万円です。"
       }
     },
     {
@@ -1400,7 +1420,7 @@ body.is-solving .site-footer{display:none!important}
 ることで、契約の解除をすることができる。",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "正解は3です。解約手付が交付されている場合、買主が履行に着手するまでは、買主は手付を放棄して、売主は手付の倍額を現実に提供して契約を解除できます。売主が200万円の手付を受け取っているため、解除には400万円の現実の提供が必要です。"
+        "text": "解約手付が交付された場合、相手方が契約の履行に着手するまでは、買主は手付を放棄して、売主は手付の倍額を現実に提供して、契約を解除できます。売主が200万円の手付を受け取っているので、解除には倍額の400万円を買主に現実に提供する必要があります。"
       }
     },
     {
@@ -1410,7 +1430,7 @@ body.is-solving .site-footer{display:none!important}
 特別控除額として特定贈与者ごとに最高で（ ② ）を控除することができる。",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "正解は3です。2024年1月1日以後の贈与について相続時精算課税を適用する場合、贈与税の課税価格から年110万円の基礎控除を控除できます。また、特定贈与者ごとに累計2,500万円までの特別控除があります。"
+        "text": "2024年1月1日以後の贈与で相続時精算課税を適用する場合、特定贈与者ごとに毎年110万円の基礎控除を差し引けます。さらに特定贈与者ごとに累計2,500万円の特別控除があり、超えた部分に一律20％の贈与税がかかります。"
       }
     },
     {
@@ -1419,7 +1439,7 @@ body.is-solving .site-footer{display:none!important}
 （ ① ）以上（ ② ）未満の医療保険加入者である。",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "正解は2です。公的介護保険の第2号被保険者は、市町村または特別区に住所を有する40歳以上65歳未満の医療保険加入者です。65歳以上は第1号被保険者になります。"
+        "text": "公的介護保険の第2号被保険者は、市町村（特別区）に住所を有する40歳以上65歳未満の医療保険加入者です。65歳以上は第1号被保険者です。"
       }
     },
     {
@@ -1429,7 +1449,7 @@ body.is-solving .site-footer{display:none!important}
 数を乗じて得た額となる。",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "正解は1です。国民年金の付加年金額は、200円×付加保険料納付済期間の月数で計算します。付加保険料は月額400円ですが、受け取る付加年金は年額で200円に納付月数を乗じる点を区別します。"
+        "text": "付加年金の額（年額）は、200円×付加保険料納付済期間の月数です。付加保険料は月額400円なので、2年受け取れば払った保険料の元が取れる計算になります。"
       }
     },
     {
@@ -1439,7 +1459,7 @@ body.is-solving .site-footer{display:none!important}
 酬比例部分の額の（   ）相当額である。",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "正解は3です。遺族厚生年金の額は、原則として、死亡した人の老齢厚生年金の報酬比例部分の4分の3相当額です。中高齢寡婦加算や経過的寡婦加算は、この基本額に一定要件で加算されるものです。"
+        "text": "遺族厚生年金の額は、原則として、亡くなった人の厚生年金の加入記録をもとに計算した老齢厚生年金の報酬比例部分の4分の3です。"
       }
     },
     {
@@ -1448,7 +1468,7 @@ body.is-solving .site-footer{display:none!important}
 返済期間は最長で（ ② ）である。",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "正解は3です。日本政策金融公庫の教育一般貸付、いわゆる国の教育ローンは固定金利です。返済期間は最長20年とされています。教育資金の代表的な公的融資として、固定金利である点を押さえます。"
+        "text": "日本政策金融公庫の教育一般貸付（国の教育ローン）は固定金利で、返済期間は最長20年です。"
       }
     }
   ]
@@ -3256,9 +3276,18 @@ function enterApp(){
   document.getElementById('sb-name').textContent=currentUser.name;
   buildIchiFieldChips(); buildSubjectChips(); buildFieldChips(); buildYearGrid();
   selIchiCount(10);
-  gotoPage(_resolveInitialPage());
-  const pastPlay = location.hash.match(/^#past-play-(\d+)$/);
-  if (pastPlay) reviewQ(parseInt(pastPlay[1], 10));
+  // 問題ページの「アプリで演習する」（index.html#past-play-<問題ID>）から来たときは、その問題を開く。
+  // gotoPage が URL のハッシュを書き換えるので、先に読み取っておく。
+  // ログイン済みで enterApp が2回呼ばれても、開いた問題から移動しない。
+  if (!window.__appDeepLinked) {
+    const initialHash = location.hash || '';
+    const initialPage = _resolveInitialPage();
+    window.__appInitialPage = initialPage;
+    // 復習画面などは後の <script> で定義する関数を使うため、ここで失敗しても読み込み後に開き直す
+    try { gotoPage(initialPage); } catch (e) { /* 下のゲスト入場処理で DOMContentLoaded 後に開く */ }
+    const pastPlay = initialHash.match(/^#past-play-(\d+)$/);
+    if (pastPlay) window.__appDeepLinked = playQuestionById(parseInt(pastPlay[1], 10));
+  }
   handleDailyFirstVisit();
 }
 
@@ -4115,6 +4144,8 @@ function _resolveInitialPage() {
     '#past':'past-config','#orig':'orig','#ichimondou':'ichimondou','#dash':'dash',
     '#review':'review','#account':'dash'
   };
+  // 問題を直接開くリンクで、その問題がアプリにない場合（出題無効など）は過去問の画面にする
+  if (/^#past-play-\d+$/.test(hash)) return 'past-config';
   return pathMap[path] || hashMap[hash] || 'quiz-start';
 }
 
@@ -4662,6 +4693,13 @@ function renderQuizQuestionBody(q){
   matWrap.className='q-quiz-materials';
   matWrap.innerHTML=materials;
   el.appendChild(matWrap);
+  // 資料の後に続く文（空欄のある記述・（ア）〜（エ）の記述）。FP2級実技
+  if(q&&q.textAfter){
+    const afterEl=document.createElement('div');
+    afterEl.className='q-quiz-after';
+    afterEl.textContent=formatExamQuestionBodyText(q.textAfter);
+    el.appendChild(afterEl);
+  }
 }
 function updateOptsKeyHint(show,optCount){
   const el=document.getElementById('opts-key-hint');
@@ -4687,6 +4725,11 @@ function renderQScoreReplay(sr){
     <span class="q-meta-item q-meta-year"><span class="q-meta-value">${sourceLabel}</span></span>${starsHTML}`;
   updateBookmarkButton(q);
   renderQuizQuestionBody(q);
+  if(q.input){
+    document.getElementById('opts').innerHTML=buildInputAnswerForm(q,sr.inputValues||[]);
+    showInputAnswerResult(q,sr.inputValues||[]);
+    updateOptsKeyHint(false);
+  }else{
   document.getElementById('opts').innerHTML=q.opts.map((o,j)=>
     `<div class="opt disabled" id="opt${j}"><span class="opt-num">${j+1}</span><span>${o}</span></div>`).join('');
   updateOptsKeyHint(false);
@@ -4694,6 +4737,7 @@ function renderQScoreReplay(sr){
     if(j===q.ans) el.classList.add('correct');
     else if(j===i&&!correct) el.classList.add('wrong');
   });
+  }
   const diagramHTML=q.diagram?buildDiagram(q.diagram):'';
   const kaisetsuHTML=(quizState.mode==='past'||!q.kaisetsu)?'':buildKaisetsu(q.kaisetsu,q);
   const isOrig=!!q.unit;
@@ -4748,9 +4792,14 @@ function renderQ(){ window.scrollTo({top:0,behavior:"instant"});
 	    <span class="q-meta-item q-meta-year"><span class="q-meta-value">${sourceLabel}</span></span>${starsHTML}`;
 	  updateBookmarkButton(q);
 	  renderQuizQuestionBody(q);
+  if(q.input){
+    document.getElementById('opts').innerHTML=buildInputAnswerForm(q);
+    updateOptsKeyHint(false);
+  }else{
   document.getElementById('opts').innerHTML=q.opts.map((o,i)=>
     `<div class="opt" id="opt${i}" onclick="pickOpt(${i})"><span class="opt-num">${i+1}</span><span>${o}</span></div>`).join('');
   updateOptsKeyHint(true,q.opts.length);
+  }
   document.getElementById('q-result').innerHTML='';
   showNextBtn(false, null);
   renderBookmarkNote(q, 'bookmark-note-wrap');
@@ -4811,6 +4860,126 @@ function pickOpt(i){
   checkMissionAllComplete();
   renderBookmarkNote(q, 'bookmark-note-wrap');
 }
+
+// ===== 記述式・○×式（FP2級実技）の解答 =====
+// q.input = {kind:'tf', items:[{label,answer:'○'|'×'}]} または {kind:'open', parts:[{label,answer,unit}]}
+// 判定後は既存の集計と互換にするため、正解なら q.ans（0）、不正解なら -1 を u.answers に記録する。
+function escInputHtml(t){return String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function inputAnswerItems(q){return q.input.kind==='tf'?q.input.items:q.input.parts;}
+function buildInputAnswerForm(q,values){
+  const done=Array.isArray(values)&&values.length>0;
+  const items=inputAnswerItems(q);
+  const rows=items.map((it,k)=>{
+    const lab=it.label?`（${escInputHtml(it.label)}）`:'解答';
+    if(q.input.kind==='tf'){
+      const v=done?values[k]:'';
+      const btn=m=>`<button type="button" aria-pressed="${v===m}" ${done?'disabled':''} onclick="pickInputTf(${k},'${m}')">${m}</button>`;
+      return `<div class="q-input-row" id="qin-row${k}"><span class="q-input-label">${lab}</span><span class="q-tf-choice" role="group" aria-label="${lab}の○×">${btn('○')}${btn('×')}</span></div>`;
+    }
+    const v=done?escInputHtml(values[k]):'';
+    return `<div class="q-input-row" id="qin-row${k}"><label class="q-input-label" for="qin${k}">${lab}</label><input class="q-open-input" id="qin${k}" type="text" inputmode="decimal" autocomplete="off" value="${v}" ${done?'disabled':''}><span class="q-input-unit">${escInputHtml(it.unit||'')}</span></div>`;
+  }).join('');
+  const note=q.input.kind==='tf'?'各記述について、適切なものは○、不適切なものは×を選んでください。':'数値を半角・全角どちらでも入力できます（カンマは不要）。';
+  return `<form class="q-input-form" onsubmit="submitInputAnswer(event)" novalidate>${rows}
+    <p class="q-input-msg" id="qin-msg" role="alert"></p>
+    <button type="submit" class="q-input-submit" id="qin-submit" ${done?'disabled':''}>解答する</button>
+    <p class="q-input-note">${note}本試験の記述式・○×式と同じ形で解答します。</p></form>`;
+}
+function pickInputTf(k,mark){
+  const row=document.getElementById('qin-row'+k);
+  if(!row)return;
+  row.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.textContent===mark)));
+}
+function normalizeInputNumber(v){
+  let t=String(v||'').normalize('NFKC').replace(/[,，\s]/g,'');
+  const m=/^[-+]?\d*\.?\d+/.exec(t);
+  return m?Number(m[0]):NaN;
+}
+function readInputValues(q){
+  return inputAnswerItems(q).map((it,k)=>{
+    if(q.input.kind==='tf'){
+      const on=document.querySelector(`#qin-row${k} button[aria-pressed="true"]`);
+      return on?on.textContent:'';
+    }
+    const el=document.getElementById('qin'+k);
+    return el?el.value.trim():'';
+  });
+}
+function inputItemCorrect(q,it,v){
+  if(q.input.kind==='tf')return v===it.answer;
+  const a=normalizeInputNumber(it.answer),b=normalizeInputNumber(v);
+  return Number.isFinite(a)&&Number.isFinite(b)&&Math.abs(a-b)<1e-9;
+}
+function showInputAnswerResult(q,values){
+  inputAnswerItems(q).forEach((it,k)=>{
+    const row=document.getElementById('qin-row'+k);
+    if(!row)return;
+    const ok=inputItemCorrect(q,it,values[k]);
+    row.classList.add(ok?'correct':'wrong');
+    if(!ok){
+      const off=document.createElement('span');
+      off.className='q-input-official';
+      off.textContent='正解：'+it.answer+(it.unit||'');
+      row.appendChild(off);
+    }
+  });
+}
+function submitInputAnswer(e){
+  if(e)e.preventDefault();
+  if(quizState.scoreReplayMode)return;
+  const btn=document.getElementById('qin-submit');
+  if(!btn||btn.disabled)return;
+  const q=quizState.queue[quizState.idx];
+  if(!q||!q.input)return;
+  const values=readInputValues(q);
+  const msg=document.getElementById('qin-msg');
+  if(values.some(v=>!v)){
+    if(msg)msg.textContent=q.input.kind==='tf'?'すべての記述に○か×を選んでください。':'すべての空欄に数値を入力してください。';
+    return;
+  }
+  if(q.input.kind==='open'&&values.some(v=>!Number.isFinite(normalizeInputNumber(v)))){
+    if(msg)msg.textContent='数値で入力してください（例：879240）。';
+    return;
+  }
+  if(msg)msg.textContent='';
+  clearInterval(timer);
+  btn.disabled=true;
+  document.querySelectorAll('.q-input-form input, .q-input-form .q-tf-choice button').forEach(el=>{el.disabled=true;});
+  const correct=inputAnswerItems(q).every((it,k)=>inputItemCorrect(q,it,values[k]));
+  const i=correct?q.ans:-1;
+  const elapsed=(Date.now()-quizState.startTime)/1000;
+  const u=getUserData();
+  u.answers[q.id]={ans:i,time:elapsed,date:Date.now()};
+  if(quizState.fromReview) recordReviewMissionAction(u);
+  if(correct){
+    u.streak=(u.streak||0)+1;
+    u.bestStreak=Math.max(u.bestStreak||0,u.streak);
+  }else{
+    u.streak=0;
+  }
+  bumpDailyAnswerAttemptCount(u);
+  saveUser(u); quizState.sessionResults.push({q,picked:i,correct,time:elapsed,inputValues:values});
+  scheduleStudyDiaryNudgeCheck();
+  saveAnswerToSupabase(q,i,correct,elapsed);
+  showInputAnswerResult(q,values);
+  const feedbackLabel=correct
+    ? `<div class="answer-feedback correct">${STREAK_MSGS[u.streak||0]||'正解'}</div>`
+    : `<div class="answer-feedback wrong">不正解</div>`;
+  document.getElementById('q-result').innerHTML=`
+    <div class="exp-box ${correct?'exp-correct':'exp-wrong'}">
+      ${feedbackLabel}
+      <div class="exp-text">${q.exp}</div>
+      <div class="exp-time">解答時間: ${elapsed.toFixed(1)}s</div>
+    </div>`;
+  showNextBtn(true, null);
+  const newBadges=checkAndAwardBadges({correct,sessionResults:quizState.sessionResults,u});
+  if(newBadges.length) saveUser(u);
+  enqueueBadgeEarnPopups(newBadges);
+  checkMissionAllComplete();
+  renderBookmarkNote(q, 'bookmark-note-wrap');
+}
+window.submitInputAnswer=submitInputAnswer;
+window.pickInputTf=pickInputTf;
 
 function buildDiagram(d){
   if(!d)return '';
@@ -5854,6 +6023,16 @@ function buildRichExp(expText, opts, ans){
       ${cautionHTML}
     </div>`;
 }
+/** 1問だけを出題する（問題ページからのリンク用。復習ミッション・バッジの扱いはしない） */
+function playQuestionById(qid){
+  const q=allPracticeQuestions().find(q=>q.id===qid);
+  if(!q) return false;
+  quizState.queue=[q];quizState.idx=0;quizState.sessionResults=[];quizState.scoreReplayMode=false;quizState.fromReview=false;quizState.mode=isAnyOrigQuestion(q)?'orig':'past';
+  gotoPage('quiz');renderQ();
+  return true;
+}
+window.playQuestionById=playQuestionById;
+
 function reviewQ(qid){
   const q=allPracticeQuestions().find(q=>q.id===qid);
   if(!q) return;
@@ -6334,7 +6513,8 @@ function renderReview(){
 	      ${htmlWrong}
 	    </section>`;
 
-	  renderSrsBanner(document.getElementById('srs-review-wrap'));
+	  // renderSrsBanner は後の <script> の即時関数内で定義され window に公開される
+	  if(typeof window.renderSrsBanner==='function') window.renderSrsBanner(document.getElementById('srs-review-wrap'));
 }
 
 // ===== ANALYTICS =====
@@ -6706,7 +6886,10 @@ loadDB();
   currentUser={email:guestEmail,name:'ゲスト'};
   enterApp();
   renderOrigPage();
-  gotoPage('quiz-start');
+  // URL のハッシュ（#past・#review など）で指定された画面を開く。問題を直接開いたときは移動しない。
+  const openInitialPage=()=>{ if(!window.__appDeepLinked) gotoPage(window.__appInitialPage||'quiz-start'); };
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', openInitialPage);
+  else openInitialPage();
 })();
 // Supabaseセッションがあればログイン済みユーザーに切り替え
 (async function(){
@@ -7120,6 +7303,7 @@ function renderSrsBanner(container){
     </div>
   </div>`;
 }
+window.renderSrsBanner=renderSrsBanner;
 
 function openSrsModal(){
   const queue=getSrsDueQueue();
