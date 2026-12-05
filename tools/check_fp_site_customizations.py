@@ -142,6 +142,11 @@ def main() -> int:
         if did:
             spec = json.loads((ROOT / "data" / "question_diagrams" / f"{did}.json").read_text(encoding="utf-8"))
             for sec in spec.get("sections", []):
+                if sec.get("type") == "fp_table":
+                    # 表で作り直した資料（画像なし）：表の見出しが問題ページに出ていること
+                    if html.escape(str(sec.get("title") or "")) not in text:
+                        errors.append(f"{label}: 資料の表が問題ページに表示されていません")
+                    continue
                 src = sec.get("src", "")
                 if not (ROOT / src).is_file():
                     errors.append(f"{label}: 資料の画像 {src} がありません（tools/extract_fp2_jitsugi_figures.py）")
