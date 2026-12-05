@@ -44,6 +44,8 @@ FIXES_STEM = [
     # 固定長期適合率の定義が逆数になっていた
     ("固定長期適合率＝（純資産＋固定負債）÷固定資産×100", "固定長期適合率＝固定資産÷（純資産＋固定負債）×100"),
     ("固定長期適合率=(純資産+固定負債)÷固定資産×100", "固定長期適合率=固定資産÷(純資産+固定負債)×100"),
+    # 不動産所得と事業所得の損失を損益通算した結果は「不動産所得の金額」ではなく総所得金額
+    ("損益通算後の不動産所得の金額は、", "総所得金額は、"),
 ]
 
 
@@ -289,7 +291,7 @@ def f_jishin2(row: dict) -> Result | None:
     res = _simple(row, "地震保険料控除", val, c_txt,
                   [("支払保険料の2分の1にした値です（2分の1は住民税の計算方法で、上限2.5万円）。", P / 2),
                    ("支払った保険料の全額です。所得税の上限は5万円です。", P),
-                   ("4万円は生命保険料控除（新制度）の上限で、地震保険料控除の上限ではありません。", 4)],
+                   ("生命保険料控除（新制度）の上限で、地震保険料控除の上限ではありません。", 4)],
                   f"誤りです。控除額は{fmt_num(val)}万円です。",
                   "地震保険料控除：所得税＝全額・上限5万円、住民税＝2分の1・上限2.5万円。")
     res.fmt = lambda v: f"{fmt_num(v)}万円"  # type: ignore[attr-defined]
@@ -406,7 +408,7 @@ def f_medical(row: dict) -> Result | None:
 
 def f_total_income(row: dict) -> Result | None:
     st = flat(row["stem"])
-    if "総所得金額" not in st and "損益通算後の不動産所得" not in st:
+    if "総所得金額" not in st:
         return None
     parts = re.findall(r"(給与所得|不動産所得|事業所得|配当所得|公的年金等の雑所得|株式等の譲渡所得|総合課税の短期譲渡所得|譲渡所得)の金額が(▲?)([\d,]+)万円", st)
     if not parts:
@@ -423,10 +425,7 @@ def f_total_income(row: dict) -> Result | None:
             issues.append("譲渡所得の種類（分離課税か総合課税か、短期か長期か）が不明")
         total += v
         lines.append(f"{kind}{'▲' if v < 0 else ''}{fmt_man(abs(v))}")
-    if "損益通算後の不動産所得" in st:
-        kind_txt = "損益通算後の不動産所得の金額"
-    else:
-        kind_txt = "総所得金額"
+    kind_txt = "総所得金額"
     c_txt = f"{kind_txt}は、総合課税の所得を合計（損失は損益通算）して求めます。" + "、".join(lines) + f"。合計は{fmt_man(total)}です。"
     if any(k == "事業所得" for k, n, a in parts if n):
         c_txt += "事業所得の損失は、他の所得と損益通算できます。"
