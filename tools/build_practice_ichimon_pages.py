@@ -394,6 +394,17 @@ def build_practice_question_html(
     study_modes_note = study_modes_note_html()
     canonical = public_url(base_url, page["rel_path"])
     lead_html = ""
+    # 実技の「下記＜資料＞」（表・親族関係図・土地図）。過去問ページと同じく問題文の直後に置く。
+    from tools.build_past_question_pages import build_materials_html, materials_after_stem
+
+    materials_all = build_materials_html(row)
+    materials_html = "" if materials_after_stem(row) else materials_all
+    materials_css_link = (
+        f'\n<link rel="stylesheet" href="{html.escape(rel_css(rel_path).split("?")[0].replace("site-pages.css", "q-materials.css"))}">'
+        if materials_all
+        else ""
+    )
+    materials_block = f"\n    {materials_html}" if materials_html else ""
     opts_html = "".join(
         f'<li class="q-opt"><span class="q-opt-num">（{i}）</span> {html.escape(o)}</li>'
         for i, o in enumerate(page["opts"], start=1)
@@ -471,7 +482,7 @@ def build_practice_question_html(
 <meta name="twitter:card" content="summary_large_image">
 {HEAD_FONTS}
 <link rel="stylesheet" href="{html.escape(rel_css(rel_path))}">
-<link rel="stylesheet" href="{html.escape(rel_theme_css(rel_path))}">
+<link rel="stylesheet" href="{html.escape(rel_theme_css(rel_path))}">{materials_css_link}
 <script type="application/ld+json">
 {json.dumps(json_ld, ensure_ascii=False, indent=2)}
 </script>
@@ -488,7 +499,7 @@ def build_practice_question_html(
   {lead_html}
   <section class="q-block" aria-labelledby="q-stem-h">
     <h2 id="q-stem-h" class="q-h2">問題</h2>
-    <div class="q-stem">{page["stem_html"]}</div>
+    <div class="q-stem">{page["stem_html"]}</div>{materials_block}
   </section>
   <section class="q-block" aria-labelledby="q-opts-h">
     <h2 id="q-opts-h" class="q-h2">選択肢</h2>

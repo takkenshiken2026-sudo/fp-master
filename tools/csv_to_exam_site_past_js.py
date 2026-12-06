@@ -211,7 +211,7 @@ def practice_row_to_obj(row: dict, line_no: int) -> dict | None:
     text = build_plain_text(row)
     exp = norm(row.get("explanation")) or "（解説は未入力です。）"
     qid = PRACTICE_ID_BASE + qno
-    return {
+    obj = {
         "id": qid,
         "year": PRACTICE_POOL_YEAR,
         "num": qno,
@@ -223,6 +223,13 @@ def practice_row_to_obj(row: dict, line_no: int) -> dict | None:
         "level": level_from_tags(row.get("tags", "")),
         "publicPath": f"q/practice/p{qno:03d}/index.html",
     }
+    # 実技の「下記＜資料＞」（表・親族関係図・土地図）。過去問と同じくアプリは q.materialsHtml を表示する。
+    from tools.build_past_question_pages import build_materials_html
+
+    materials_html = build_materials_html(row)
+    if materials_html:
+        obj["materialsHtml"] = materials_html
+    return obj
 
 
 def load_practice_questions() -> list[dict]:

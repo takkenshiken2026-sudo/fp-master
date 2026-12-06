@@ -1,0 +1,78 @@
+{
+  "type": "fp_materials",
+  "sections": [
+    {
+      "type": "family_tree",
+      "layout": "svg",
+      "title": "親族関係図",
+      "view_w": 500,
+      "view_h": 172,
+      "footnotes": [],
+      "nodes": [
+        {
+          "id": "ko",
+          "name": "光貴",
+          "deceased": true,
+          "x": 48,
+          "y": 20
+        },
+        {
+          "id": "ta",
+          "name": "妙子",
+          "x": 168,
+          "y": 22
+        },
+        {
+          "id": "yo",
+          "name": "吉春",
+          "x": 55,
+          "y": 118
+        },
+        {
+          "id": "ry",
+          "name": "龍子",
+          "x": 175,
+          "y": 118
+        },
+        {
+          "id": "mo",
+          "name": "森 隆男",
+          "role": "decedent",
+          "sub": "（被相続人）",
+          "x": 295,
+          "y": 108
+        },
+        {
+          "id": "ay",
+          "name": "綾子",
+          "x": 405,
+          "y": 118
+        }
+      ],
+      "edges": [
+        {
+          "type": "marriage",
+          "a": "ko",
+          "b": "ta"
+        },
+        {
+          "type": "parent_bus",
+          "from": [
+            "ko",
+            "ta"
+          ],
+          "to": [
+            "yo",
+            "ry",
+            "mo"
+          ]
+        },
+        {
+          "type": "marriage",
+          "a": "mo",
+          "b": "ay"
+        }
+      ]
+    }
+  ]
+}

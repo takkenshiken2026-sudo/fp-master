@@ -1,0 +1,20 @@
+{
+  "type": "fp_materials",
+  "sections": [
+    {
+      "type": "fp_table",
+      "title": "資料",
+      "rows": [
+        [
+          "支給された退職一時金",
+          "３,２００万円"
+        ],
+        [
+          "勤続年数",
+          "２５年４ヵ月"
+        ]
+      ],
+      "dense": true
+    }
+  ]
+}

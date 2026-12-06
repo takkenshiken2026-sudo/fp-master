@@ -1,0 +1,10 @@
+{
+  "type": "fp_materials",
+  "sections": [
+    {
+      "type": "land_diagram",
+      "layout": "svg",
+      "diagram_id": "fp3-practice-p640"
+    }
+  ]
+}

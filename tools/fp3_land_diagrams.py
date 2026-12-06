@@ -199,11 +199,100 @@ def render_202605_q009() -> str:
     return _svg_wrap(514, 148, inner, title="資料")
 
 
+# --- 実践演習（過去問の数値を変えて作り直した問題）用 ---------------------------------
+
+
+def _plot_with_info(area: str, width: str, depth: str, road: str, info: list[str]) -> str:
+    """土地（長方形）・前面道路・右側の条件欄からなる資料（過去問 2024年5月 第9問と同じ配置）。"""
+    fx, fy, fw, fh = 8, 8, 498, 146
+    x, y, w, h = 32, 40, 150, 75
+    plot = (
+        f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="none" stroke="#111" stroke-width="{LINE}"/>'
+        f'<text x="{x + w / 2}" y="{y + h / 2 + 5}" text-anchor="middle" font-family="{FONT}" font-size="14">{_esc(area)}</text>'
+        + _dim_bracket_h(x, x + w, y - 14, width)
+        + _dim_bracket_v(x + w + 14, y, y + h, depth, label_side="right")
+        + _road(y + h, y + h + 22, 12, 200, road)
+        + _info_box(252, 30, 228, 96, info)
+    )
+    inner = _material_frame(fx, fy, fw, fh, plot)
+    return _svg_wrap(514, 162, inner, title="資料")
+
+
+def render_practice_p620() -> str:
+    return _plot_with_info(
+        "４００ｍ²", "２５ｍ", "１６ｍ", "幅員　４ｍ　市道",
+        ["・ 準住居地域", "・ 指定建蔽率　６０％", "・ 指定容積率　３００％", "・ 前面道路の幅員に対する", "　 法定乗数　４／１０"],
+    )
+
+
+def render_practice_p640() -> str:
+    return _plot_with_info(
+        "２７０ｍ²", "１８ｍ", "１５ｍ", "幅員　６ｍ　市道",
+        ["・ 近隣商業地域・防火地域", "・ 指定建蔽率　８０％", "・ 指定容積率　３００％", "・ 前面道路の幅員に対する", "　 法定乗数　６／１０"],
+    )
+
+
+def render_practice_p629() -> str:
+    """甲土地（上）— 2項道路 — 乙土地（下）。過去問 2025年5月 第9問と同じ配置で数値を変えたもの（縮尺は一致しない）。"""
+    fx, fy, fw, fh = 8, 8, 504, 192
+    scale = 5.5
+    pw, pd = 15 * scale, 12 * scale
+    x0, y0 = 36, 36
+    road_h = 26
+    y_road = y0 + pd
+    y_b = y_road + road_h
+
+    plot = (
+        f'<rect x="{x0}" y="{y0}" width="{pw}" height="{pd}" fill="none" stroke="#111" stroke-width="{LINE}"/>'
+        f'<text x="{x0 + pw / 2}" y="{y0 + pd / 2 - 4}" text-anchor="middle" font-family="{FONT}" font-size="12">（甲土地）</text>'
+        f'<text x="{x0 + pw / 2}" y="{y0 + pd / 2 + 12}" text-anchor="middle" font-family="{FONT}" font-size="11">１８０ｍ²</text>'
+        + _dim_bracket_h(x0, x0 + pw, y0 - 12, "１５ｍ")
+        + _dim_bracket_v(x0 + pw + 12, y0, y0 + pd, "１２ｍ", label_side="right")
+        + _road(y_road, y_road + road_h, 20, 210, "幅員　２.４ｍ　市道")
+        + f'<rect x="{x0}" y="{y_b}" width="{pw}" height="{pd * 0.8}" fill="none" stroke="#111" stroke-width="{LINE}"/>'
+        + f'<text x="{x0 + pw / 2}" y="{y_b + pd * 0.4 + 4}" text-anchor="middle" font-family="{FONT}" font-size="12">（乙土地）</text>'
+        + _note_box(
+            240,
+            30,
+            252,
+            [
+                "※甲土地・乙土地が面する道路は建築基準",
+                "法第４２条第２項に該当する道路で、甲土",
+                "地・乙土地はともにセットバックを要す",
+                "る。また、道路の中心線は現況道路の中",
+                "心に位置するものとする。なお、特定行",
+                "政庁が指定する幅員６ｍ指定区域ではな",
+                "い。",
+            ],
+        )
+    )
+    inner = _material_frame(fx, fy, fw, fh, plot)
+    return _svg_wrap(520, 208, inner, title="資料")
+
+
+def render_practice_p636() -> str:
+    fx, fy, fw, fh = 8, 8, 498, 170
+    x, y, w, h = 80, 34, 150, 96
+    plot = (
+        f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="none" stroke="#111" stroke-width="{LINE}"/>'
+        f'<text x="{x + w / 2}" y="{y + h / 2 + 5}" text-anchor="middle" font-family="{FONT}" font-size="14">３００ｍ²</text>'
+        + _dim_bracket_h(x, x + w, y - 12, "２０ｍ")
+        + _dim_bracket_v(x - 14, y, y + h, "１５ｍ")
+        + _road(y + h, y + h + 24, 40, 270, "３００Ｄ")
+    )
+    inner = _material_frame(fx, fy, fw, fh, plot)
+    return _svg_wrap(514, 186, inner, title="資料")
+
+
 RENDERERS = {
     "fp3-jitsugi-202405-q009": render_202405_q009,
     "fp3-jitsugi-202505-q009": render_202505_q009,
     "fp3-jitsugi-202505-q020": render_202505_q020,
     "fp3-jitsugi-202605-q009": render_202605_q009,
+    "fp3-practice-p620": render_practice_p620,
+    "fp3-practice-p629": render_practice_p629,
+    "fp3-practice-p636": render_practice_p636,
+    "fp3-practice-p640": render_practice_p640,
 }
 
 

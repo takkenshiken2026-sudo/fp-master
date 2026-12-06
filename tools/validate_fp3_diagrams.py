@@ -38,6 +38,10 @@ LAND_DIAGRAM_IDS = {
     "fp3-jitsugi-202505-q009",
     "fp3-jitsugi-202505-q020",
     "fp3-jitsugi-202605-q009",
+    "fp3-practice-p620",
+    "fp3-practice-p629",
+    "fp3-practice-p636",
+    "fp3-practice-p640",
 }
 
 

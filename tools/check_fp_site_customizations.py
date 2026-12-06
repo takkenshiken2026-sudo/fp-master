@@ -184,6 +184,24 @@ def main() -> int:
     # FP3級 実践演習（tools/review_fp3_practice.py が生成・検証。要約が空の行＝検証済み）
     prac_csv = ROOT / "data" / "practice_questions.csv"
     n_prac = 0
+    # 実技の＜資料＞がアプリ用データ（exam-site-data-practice.js）に入っているか
+    prac_js = ROOT / "exam-site-data-practice.js"
+    prac_js_text = prac_js.read_text(encoding="utf-8") if prac_js.is_file() else ""
+    pm = re.search(r"const PRACTICE_QUESTIONS = (\{.*\});", prac_js_text, re.S)
+    prac_by_num: dict[int, dict] = {}
+    if pm:
+        for lv in json.loads(pm.group(1)).values():
+            for o in lv:
+                prac_by_num[int(o["num"])] = o
+    for r in _rows(prac_csv) if prac_csv.is_file() else []:
+        did = (r.get("diagram_id") or "").strip()
+        if did and _has_materials(did):
+            page = ROOT / f"q/practice/p{int(r['question_no']):03d}/index.html"
+            text = page.read_text(encoding="utf-8") if page.is_file() else ""
+            if 'class="q-materials"' not in text:
+                errors.append(f"実践演習 第{r['question_no']}問: 静的ページに資料（表・図）が表示されていません")
+            if not prac_by_num.get(int(r["question_no"]), {}).get("materialsHtml"):
+                errors.append(f"実践演習 第{r['question_no']}問: アプリ用データに資料（materialsHtml）がありません")
     for r in _rows(prac_csv) if prac_csv.is_file() else []:
         if r.get("explanation_summary") or not (r.get("explanation_correct") and r.get("explanation_point")):
             continue

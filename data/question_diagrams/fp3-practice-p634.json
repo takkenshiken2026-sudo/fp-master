@@ -1,0 +1,104 @@
+{
+  "type": "fp_materials",
+  "sections": [
+    {
+      "type": "family_tree",
+      "layout": "svg",
+      "title": "親族関係図",
+      "view_w": 480,
+      "view_h": 246,
+      "footnotes": [
+        "※幹夫さんは期限内に家庭裁判所で手続きを行い、適法に相続を放棄した。"
+      ],
+      "nodes": [
+        {
+          "id": "mo",
+          "name": "森 隆男",
+          "role": "decedent",
+          "sub": "（被相続人）",
+          "x": 130,
+          "y": 18
+        },
+        {
+          "id": "ay",
+          "name": "綾子",
+          "x": 270,
+          "y": 28
+        },
+        {
+          "id": "mi",
+          "name": "幹夫",
+          "suffix": "※",
+          "x": 55,
+          "y": 118
+        },
+        {
+          "id": "ka",
+          "name": "夏帆",
+          "x": 200,
+          "y": 118
+        },
+        {
+          "id": "dx",
+          "name": "百合",
+          "deceased": true,
+          "x": 310,
+          "y": 108
+        },
+        {
+          "id": "ta",
+          "name": "武志",
+          "x": 400,
+          "y": 118
+        },
+        {
+          "id": "ma",
+          "name": "真奈",
+          "x": 325,
+          "y": 206
+        },
+        {
+          "id": "yu",
+          "name": "優斗",
+          "x": 420,
+          "y": 206
+        }
+      ],
+      "edges": [
+        {
+          "type": "marriage",
+          "a": "mo",
+          "b": "ay"
+        },
+        {
+          "type": "parent_bus",
+          "from": [
+            "mo",
+            "ay"
+          ],
+          "to": [
+            "mi",
+            "ka",
+            "dx"
+          ]
+        },
+        {
+          "type": "marriage",
+          "a": "dx",
+          "b": "ta"
+        },
+        {
+          "type": "parent_bus",
+          "from": [
+            "dx",
+            "ta"
+          ],
+          "to": [
+            "ma",
+            "yu"
+          ]
+        }
+      ]
+    }
+  ]
+}
