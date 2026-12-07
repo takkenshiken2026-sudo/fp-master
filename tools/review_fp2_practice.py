@@ -37,6 +37,7 @@ from review_fp3_practice import (  # noqa: E402
 )
 
 CSV_PATH = ROOT / "fp2" / "data" / "practice_questions.csv"
+KNOWLEDGE_EXPL = ROOT / "fp2" / "data" / "practice_explanations_knowledge.py"
 FIX_LOG = ROOT / "docs" / "audit" / "fp2-practice-fixes.csv"
 
 # 問題文の定義・前提の誤り（置換前, 置換後）
@@ -159,6 +160,7 @@ def f_bs(row: dict) -> Result | None:
         if fa is not None:
             mk.append(("固定資産÷流動負債で求めた値です。流動比率の分子は流動資産です。", fa / cl * 100))
             mk.append(("流動資産÷総資産（流動資産＋固定資産）で求めた値です。流動比率は流動負債で割ります。", ca / (ca + fa) * 100))
+            mk.append(("総資産（流動資産＋固定資産）÷流動負債で求めた値です。流動比率の分子は流動資産だけです。", (ca + fa) / cl * 100))
         formula = f"流動資産{fmt_num(ca)}÷流動負債{fmt_num(cl)}×100"
         kind, p = "流動比率", "流動比率＝流動資産÷流動負債（高いほど良い）、当座比率＝当座資産÷流動負債、固定比率＝固定資産÷自己資本（低いほど良い）。"
     elif "固定長期適合率" in st:
@@ -212,6 +214,9 @@ def f_bs(row: dict) -> Result | None:
 
 NEW_TABLE = [(2, lambda x: x), (4, lambda x: x / 2 + 1), (8, lambda x: x / 4 + 2), (1e9, lambda x: 4)]
 OLD_TABLE = [(2.5, lambda x: x), (5, lambda x: x / 2 + 1.25), (10, lambda x: x / 4 + 2.5), (1e9, lambda x: 5)]
+# 住民税の控除額（誤答の候補に使う）
+RES_NEW_TABLE = [(1.2, lambda x: x), (3.2, lambda x: x / 2 + 0.6), (5.6, lambda x: x / 4 + 1.4), (1e9, lambda x: 2.8)]
+RES_OLD_TABLE = [(1.5, lambda x: x), (4, lambda x: x / 2 + 0.75), (7, lambda x: x / 4 + 1.75), (1e9, lambda x: 3.5)]
 
 
 def _ded(x: float, table) -> float:
@@ -307,6 +312,11 @@ def f_seiho(row: dict) -> Result | None:
         alt = _ded(amt0, OLD_TABLE if new0 else NEW_TABLE)
         mk.append((f"{'旧制度（2011年以前の契約）' if new0 else '新制度（2012年以後の契約）'}の計算式で求めた値です。本問は{'新' if new0 else '旧'}制度の契約です。", alt))
         mk.append((f"{'旧制度の上限（5万円）' if new0 else '新制度の上限（4万円）'}です。本問は{'新制度で上限4万円' if new0 else '旧制度で上限5万円'}です。", 5.0 if new0 else 4.0))
+        lo, hi, add = (4, 8, 2) if new0 else (5, 10, 2.5)
+        if lo < amt0 <= hi:
+            mk.append((f"支払保険料×1/4に{fmt_num(add)}万円を加えていない値です。{'4万円超8万円以下' if new0 else '5万円超10万円以下'}の部分は「×1/4＋{fmt_num(add)}万円」です。", amt0 / 4))
+        mk.append((f"住民税の計算式で求めた値です（住民税の上限は{'2万8,000円' if new0 else '3万5,000円'}）。本問は所得税の控除額です。",
+                   _ded(amt0, RES_NEW_TABLE if new0 else RES_OLD_TABLE)))
     w = _wrong_notes(choices, vals, idx[0] if idx else 0, mk, 0.001,
                      f"誤りです。{'、'.join(lines)}で、控除額は{fmt_num(total)}万円になります。")
     p_txt = "所得税：新制度は各区分4万円（8万円超で上限）、旧制度は5万円（10万円超で上限）、全体の上限12万円。同じ区分に新旧両方があれば有利な方法を選べます。"
@@ -453,6 +463,8 @@ def f_medical(row: dict) -> Result | None:
                    ("10万円を差し引いていない値です。", P - H),
                    ("10万円を2回差し引くなど、差し引く額を誤った値です。", P - H - 2 * th, False),
                    *([(f"総所得金額の5％（{fmt_man(T * 0.05)}）を差し引いた値です。5％を使うのは総所得金額等が200万円未満の場合で、本問は10万円を差し引きます。", P - H - T * 0.05)] if T >= 200 else []),
+                   *([(f"10万円を差し引いた値です。総所得金額等が200万円未満なので、10万円ではなく総所得金額等の5％（{fmt_man(th)}）を差し引きます。", P - H - 10)] if T < 200 else []),
+                   (f"10万円と総所得金額の5％（{fmt_man(T * 0.05)}）の両方を差し引いた値です。差し引くのは、10万円と総所得金額等の5％のいずれか低い方だけです。", P - H - 10 - T * 0.05),
                    ("支払った医療費そのものです。保険金の補填額と10万円を差し引きます。", P)],
                   f"誤りです。（{fmt_man(P)}－{fmt_man(H)}）－{fmt_man(th)}＝{fmt_man(val)}で、この金額にはなりません。",
                   "医療費控除＝（支払った医療費－保険金等の補填額）－10万円（総所得金額等200万円未満は5％）、上限200万円。年末調整では受けられず確定申告が必要です。")
@@ -783,6 +795,26 @@ def _choice_eq(a: str, b: str) -> bool:
     return re.sub(r"\s+", "", z2h(a)) == re.sub(r"\s+", "", z2h(b))
 
 
+def _knowledge_expl() -> dict[int, dict]:
+    """知識問題（計算の型に当てはまらない問）の解説。キー＝問番。"""
+    if not KNOWLEDGE_EXPL.is_file():
+        return {}
+    ns: dict = {}
+    exec(compile(KNOWLEDGE_EXPL.read_text(encoding="utf-8"), str(KNOWLEDGE_EXPL), "exec"), ns)
+    return ns.get("EXPL", {})
+
+
+def _review_knowledge(row: dict, expl: dict[int, dict]) -> Result | None:
+    e = expl.get(int(row["question_no"]))
+    if e is None:
+        return None
+    cur = int(row["correct"])
+    issues = []
+    if set(e["w"]) != {k for k in range(1, len(_choices(row)) + 1) if k != cur}:
+        issues.append("解説の選択肢番号が正解番号と合いません")
+    return Result("知識問題", None, cur, e["c"], dict(e["w"]), e["p"], issues)
+
+
 def main() -> int:
     args = sys.argv[1:]
     cols, rows = _load(CSV_PATH)
@@ -806,8 +838,9 @@ def main() -> int:
     problems: list[str] = []
     unmatched: list[str] = []
     applied = 0
+    knowledge = _knowledge_expl()
     for row in rows:
-        res = review(row)
+        res = review(row) or _review_knowledge(row, knowledge)
         q = row["question_no"]
         if res is None:
             unmatched.append(q)
