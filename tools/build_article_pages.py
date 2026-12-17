@@ -910,7 +910,7 @@ def build_article_html(
         f'<a href="{html.escape(official["url"])}" target="_blank" rel="noopener noreferrer">{html.escape(official["label"])}</a>'
         "などの公式情報を必ず確認してください。"
         f"{venue_links_html}"
-        "本人に割り当てられた試験会場は受験票の表記が正本です。</p></blockquote></section>"
+        "受検票は発行されないため、予約した会場名・日時はCBTソリューションズの受検者ページで確認してください。</p></blockquote></section>"
     )
     info_table = article_info_table(article)
     crumb_items = [("トップ", "index.html"), ("試験ガイド", "articles/index.html"), (title, None)]
