@@ -60,8 +60,8 @@
 "lastmod": "2026-07-27"
 },
 "https://fp-master.jp/articles/after-pass-resume-cv/": {
-"hash": "8421d478e9c9901c",
-"lastmod": "2026-07-27"
+"hash": "f4572be76199abce",
+"lastmod": "2026-12-17"
 },
 "https://fp-master.jp/articles/after-pass-worthless-debate/": {
 "hash": "abedf0dcfcb4acb1",
@@ -120,8 +120,8 @@
 "lastmod": "2026-07-27"
 },
 "https://fp-master.jp/articles/attr-university-student/": {
-"hash": "1b29ecd50079d716",
-"lastmod": "2026-07-27"
+"hash": "2cbc95aae04aaa2c",
+"lastmod": "2026-12-17"
 },
 "https://fp-master.jp/articles/attr-zero-knowledge-start/": {
 "hash": "13363d21310e35ed",
@@ -136,28 +136,28 @@
 "lastmod": "2026-07-27"
 },
 "https://fp-master.jp/articles/compare-fp3-vs-afp/": {
-"hash": "d74737ce6d743116",
-"lastmod": "2026-07-27"
+"hash": "2345596a469596ab",
+"lastmod": "2026-12-17"
 },
 "https://fp-master.jp/articles/compare-fp3-vs-boki/": {
-"hash": "45e1a192c6a54131",
-"lastmod": "2026-07-27"
+"hash": "24a9fe3f993d85d9",
+"lastmod": "2026-12-17"
 },
 "https://fp-master.jp/articles/compare-fp3-vs-securities/": {
 "hash": "80b2b6c4b0a93c5d",
 "lastmod": "2026-07-27"
 },
 "https://fp-master.jp/articles/compare-jafp-vs-kinyu/": {
-"hash": "fc7f5d6642821f1a",
-"lastmod": "2026-07-27"
+"hash": "96e73a08fb626666",
+"lastmod": "2026-12-17"
 },
 "https://fp-master.jp/articles/compare-one-shot-vs-retake/": {
 "hash": "c743454f4894ff11",
 "lastmod": "2026-07-27"
 },
 "https://fp-master.jp/articles/compare-paper-vs-cbt/": {
-"hash": "10436e58b4b7cca7",
-"lastmod": "2026-07-27"
+"hash": "49be60e31ec8b7c1",
+"lastmod": "2026-12-17"
 },
 "https://fp-master.jp/articles/compare-past-questions-only/": {
 "hash": "34f53b78fa6839eb",
@@ -172,24 +172,24 @@
 "lastmod": "2026-07-27"
 },
 "https://fp-master.jp/articles/exam-wp-jafp-asset-design/": {
-"hash": "40482db1c386be63",
-"lastmod": "2026-07-27"
+"hash": "cc3458cb1d6e474c",
+"lastmod": "2026-12-17"
 },
 "https://fp-master.jp/articles/exam-wp-kinyu-hoken-consult/": {
-"hash": "04f02eb263efb058",
-"lastmod": "2026-07-27"
+"hash": "79f62aea58d8079f",
+"lastmod": "2026-12-17"
 },
 "https://fp-master.jp/articles/exam-wp-kinyu-personal-asset/": {
-"hash": "a5f204119246b292",
-"lastmod": "2026-07-27"
+"hash": "f497a5d0165a075b",
+"lastmod": "2026-12-17"
 },
 "https://fp-master.jp/articles/exam-wp-practical-exam-choice/": {
-"hash": "65dfa876dbc4d2f4",
-"lastmod": "2026-07-27"
+"hash": "abf9a0fa2bdfee3b",
+"lastmod": "2026-12-17"
 },
 "https://fp-master.jp/articles/exam-wp-practical-fail-patterns/": {
-"hash": "784980fcd2de218f",
-"lastmod": "2026-07-27"
+"hash": "4d399dbea1823fc9",
+"lastmod": "2026-12-17"
 },
 "https://fp-master.jp/articles/exam-wp-practical-past-questions/": {
 "hash": "955f18c4d9f05a93",
@@ -212,15 +212,15 @@
 "lastmod": "2026-12-17"
 },
 "https://fp-master.jp/articles/faq-calculator-allowed/": {
-"hash": "18e06a8a12d95fe6",
-"lastmod": "2026-07-27"
+"hash": "3c6adc39643a0e12",
+"lastmod": "2026-12-17"
 },
 "https://fp-master.jp/articles/faq-cancel-application/": {
 "hash": "af831c21d145f7af",
 "lastmod": "2026-07-27"
 },
 "https://fp-master.jp/articles/faq-cbt-exam/": {
-"hash": "91cda5e9bb68f5d2",
+"hash": "c0cbe69cfb80f9ac",
 "lastmod": "2026-12-17"
 },
 "https://fp-master.jp/articles/faq-certificate-delivery/": {
@@ -232,7 +232,7 @@
 "lastmod": "2026-07-27"
 },
 "https://fp-master.jp/articles/faq-exam-fee/": {
-"hash": "b6795cb4d55b472a",
+"hash": "7f5307252ace179c",
 "lastmod": "2026-12-17"
 },
 "https://fp-master.jp/articles/faq-exam-schedule/": {
@@ -240,8 +240,8 @@
 "lastmod": "2026-12-17"
 },
 "https://fp-master.jp/articles/faq-exam-venues/": {
-"hash": "6c7aa862a6ea0219",
-"lastmod": "2026-07-27"
+"hash": "805d290d21debd4a",
+"lastmod": "2026-12-17"
 },
 "https://fp-master.jp/articles/faq-fail-patterns/": {
 "hash": "880ffda3690dc3d1",
@@ -272,7 +272,7 @@
 "lastmod": "2026-07-27"
 },
 "https://fp-master.jp/articles/faq-take-home-papers/": {
-"hash": "8e1c0e60245894ad",
+"hash": "c8254f5b1391fa1a",
 "lastmod": "2026-12-17"
 },
 "https://fp-master.jp/articles/field-asset-management/": {
@@ -356,7 +356,7 @@
 "lastmod": "2026-07-27"
 },
 "https://fp-master.jp/articles/index.html": {
-"hash": "8095f5ad6ecfa223",
+"hash": "dde85cd79b1ea7f4",
 "lastmod": "2026-12-17"
 },
 "https://fp-master.jp/articles/reform-fp3-2026-changes/": {
@@ -412,8 +412,8 @@
 "lastmod": "2026-07-27"
 },
 "https://fp-master.jp/articles/tools-free-past-question-sites/": {
-"hash": "0c31fae7806f3469",
-"lastmod": "2026-07-27"
+"hash": "baba2bd08ebf9ef2",
+"lastmod": "2026-12-17"
 },
 "https://fp-master.jp/articles/tools-glossary-systematic/": {
 "hash": "4c1bf6d57e5097fc",
@@ -528,8 +528,8 @@
 "lastmod": "2026-12-03"
 },
 "https://fp-master.jp/fp2/articles/compare-fp2-vs-bookkeeping/": {
-"hash": "8536aba7d6eb2e1e",
-"lastmod": "2026-12-03"
+"hash": "8db743cce665b98c",
+"lastmod": "2026-12-17"
 },
 "https://fp-master.jp/fp2/articles/compare-fp2-vs-securities/": {
 "hash": "83c79a2816ce0f75",
