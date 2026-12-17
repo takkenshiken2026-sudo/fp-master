@@ -3341,7 +3341,7 @@ const PAGE_SEO = {
 /*/INDEX_SPA_PAGE_SEO*/
 
 function publicCanonicalUrl(seoPath) {
-  const base = String((window.SITE_CONFIG && SITE_CONFIG.siteOrigin) || 'https://fp-master.jp').replace(/\/$/, '');
+  const base = String((window.SITE_CONFIG && SITE_CONFIG.siteOrigin) || 'https://fp-master.jp').replace(/\/$/, '') + '/fp2';
   const p = (seoPath || '/').trim();
   if (!p || p === '/' || p === '/index.html') return base + '/';
   // SPA の /#past 等はトップに正規化（ハッシュは別URLとして扱わない）
@@ -5356,7 +5356,7 @@ function tryOpenNextBadgeEarnPopup(){
   openBadgeShare(id);
 }
 
-const SHARE_URL = (SITE_CONFIG.siteOrigin || 'https://fp-master.jp');
+const SHARE_URL = (SITE_CONFIG.siteOrigin || 'https://fp-master.jp') + '/fp2/';
 function twitterHashtagToken(value){
   return String(value||'').trim().replace(/#/g,'').replace(/\s+/g,'');
 }
