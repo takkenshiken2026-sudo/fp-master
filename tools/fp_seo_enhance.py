@@ -760,6 +760,86 @@ def enhance_question_pages(tree: Path) -> tuple[int, int]:
 
 
 # ---------------------------------------------------------------------------
+# 5b. 2027年6月以降の試験で数値が変わる論点の問題ページに注記を入れる
+# ---------------------------------------------------------------------------
+# 令和8年度税制改正（2026年12月1日施行）の基礎控除・給与所得控除・扶養などの所得要件は、
+# 法令基準日2027年4月1日の試験（2027年6月以降）から出題に反映される。
+# 解説の正本（data/fp3_past_explanations/ など）はビルドで CSV に書き戻されるため、ここで差し込む。
+# 判定: タックスプランニングの問題で、同じ文に論点の語と「改正で変わる金額」がある（贈与・相続・住民税の文は除く）。
+# 2027年4月の切り替え（docs/law-update-procedure.md）のときに、文言と対象を見直すこと。
+
+Q_LAW_MARK = 'class="q-block q-law-note"'
+_AMT = r"(?<![\d,.])"
+LAW_NOTE_TOPICS: list[tuple[str, re.Pattern[str], re.Pattern[str]]] = [
+    ("基礎控除の額", re.compile(r"基礎控除"), re.compile(_AMT + r"(48|58|62|63|67|68|88|95|104)万円")),
+    ("給与所得控除の最低額", re.compile(r"給与所得控除"), re.compile(_AMT + r"(55|65|69|74)万円")),
+    (
+        "配偶者・扶養親族などの所得要件",
+        re.compile(
+            r"(扶養|配偶者|勤労学生|特定親族).*(合計所得|所得金額|所得要件|給与収入|年収)"
+            r"|(合計所得|所得金額|所得要件|給与収入|年収).*(扶養|配偶者|勤労学生|特定親族)"
+        ),
+        re.compile(_AMT + r"(48|58|62|85|89|95|103|123|133|136|150|160)万円"),
+    ),
+]
+_LAW_NOTE_EXCL = re.compile(r"贈与|相続|住民税")
+LAW_NOTE_ARTICLE = {
+    "": ("/articles/reform-fp3-2027-changes/", "2027年6月以降のFP3級で変わる数値"),
+    "fp2": ("/fp2/articles/reform-fp2-2027-changes/", "2027年6月以降のFP2級で変わる数値"),
+}
+
+
+def _q_body_text(page: str) -> str:
+    """問題・選択肢・正答・解説の本文（用語・類似問題・関連ページの欄は除く）。"""
+    body = page.split("<main", 1)[-1]
+    for a in ('<section class="q-block q-terms', '<section class="q-block q-similar', '<section class="q-block q-related'):
+        body = body.split(a, 1)[0]
+    return re.sub(r"\s+", " ", _plain(body))
+
+
+def law_note_topics(page: str) -> list[str]:
+    m = re.search(r"<title>([^<]*)</title>", page)
+    if not m or "タックスプランニング" not in m.group(1):
+        return []
+    sentences = _q_body_text(page).split("。")
+    out = []
+    for name, word, amount in LAW_NOTE_TOPICS:
+        if any(word.search(x) and amount.search(x) and not _LAW_NOTE_EXCL.search(x) for x in sentences):
+            out.append(name)
+    return out
+
+
+def add_law_change_notes(tree: Path) -> int:
+    n = 0
+    for site in ("", "fp2"):
+        qdir = (tree / site if site else tree) / "q"
+        if not qdir.is_dir():
+            continue
+        href, label = LAW_NOTE_ARTICLE[site]
+        for p in sorted(qdir.glob("*/*/index.html")) + sorted(qdir.glob("*/*/*/index.html")):
+            page = p.read_text(encoding="utf-8")
+            if '<div class="q-exp">' not in page or Q_LAW_MARK in page:
+                continue
+            topics = law_note_topics(page)
+            if not topics:
+                continue
+            box = (
+                f'<section {Q_LAW_MARK} aria-labelledby="q-law-h"><h2 id="q-law-h" class="q-h2">'
+                f"2027年6月以降に受検する方へ</h2>"
+                f'<p class="q-similar-lead">この問題で扱う{"・".join(topics)}は、令和8年度税制改正により、'
+                f"2027年6月以降の試験（法令基準日2027年4月1日）で数値が変わります。"
+                f"2027年5月までの試験（法令基準日2026年4月1日）とは控除額などの数値が異なるため、変わる数値の一覧を確認してください。</p>"
+                f'<div class="related-box"><div class="related-links"><a class="related-link" href="{href}">{label}</a></div></div></section>\n  '
+            )
+            for a in ('<section class="q-block q-terms', '<section class="q-block q-similar', '<section class="q-block q-related'):
+                if a in page:
+                    p.write_text(page.replace(a, box + a, 1), encoding="utf-8")
+                    n += 1
+                    break
+    return n
+
+
+# ---------------------------------------------------------------------------
 # 6. 共通 CSS をページの種類ごとに軽くする（公開用だけ）
 # ---------------------------------------------------------------------------
 # site-pages.css（約150KB）・seo-editorial.css は全ページ共通で、描画前に全部読み込む必要がある。
@@ -900,6 +980,7 @@ def process_tree(tree: Path) -> dict[str, int]:
                 externalize_app_scripts(p)
     stats["terms"] = differentiate_term_pages(tree)
     stats["q_links"], stats["q_topic"] = enhance_question_pages(tree)
+    stats["q_law"] = add_law_change_notes(tree)
     canon = canonical_paths(tree)
     for p in iter_html(tree):
         t = p.read_text(encoding="utf-8")
@@ -931,7 +1012,7 @@ def apply_all() -> None:
         s = process_tree(tree)
         label = "public_site" if tree == PUBLIC else "リポジトリ直下"
         print(
-            f"  {label}: アプリ {s['spa']} 件・用語 {s['terms']} ページ・問題（用語リンク {s['q_links']}／論点名 {s['q_topic']}）"
+            f"  {label}: アプリ {s['spa']} 件・用語 {s['terms']} ページ・問題（用語リンク {s['q_links']}／論点名 {s['q_topic']}／法改正の注記 {s['q_law']}）"
             f"・フォント {s['fonts']} ページ・内部リンク {s['links']} 箇所を処理"
         )
         if tree == PUBLIC:
@@ -1003,6 +1084,9 @@ def check() -> list[str]:
     sample = tree / "q/past/y2025/q01/index.html"
     if sample.is_file() and Q_TERMS_MARK not in sample.read_text(encoding="utf-8"):
         errors.append("q/past/y2025/q01: 「この問題に出てくる用語」がありません")
+    law_sample = tree / "q/past/y2024/q45/index.html"
+    if law_sample.is_file() and Q_LAW_MARK not in law_sample.read_text(encoding="utf-8"):
+        errors.append("q/past/y2024/q45: 「2027年6月以降に受検する方へ」の注記がありません")
     if blocking:
         errors.append(f"描画を止める Google Fonts の読み込みが {blocking} ページに残っています")
     if noncanon:

@@ -285,8 +285,13 @@ def main() -> int:
         sys.path.insert(0, str(ROOT))
     from tools.fact_patterns import scan_html_files
 
-    article_pages = sorted((ROOT / "articles").glob("*/index.html")) + sorted((ROOT / "fp2" / "articles").glob("*/index.html"))
-    for page, hit, why in scan_html_files(article_pages)[:20]:
+    # 公開する全ページ（記事・過去問・一問一答・用語・トップなど）を検査する
+    skip_dirs = {"public_site", "node_modules", ".git", "docs", "reports", "tools"}
+    site_pages = sorted(
+        p for p in ROOT.rglob("*.html")
+        if not (set(p.relative_to(ROOT).parts) & skip_dirs)
+    )
+    for page, hit, why in scan_html_files(site_pages)[:20]:
         errors.append(f"{page.relative_to(ROOT)}: 誤った表現「{hit}」が表示されています。正しくは：{why}（tools/fact_patterns.py）")
 
     # data/noindex_terms.txt の用語ページが noindex になり、サイトマップから外れているか（patch 08）

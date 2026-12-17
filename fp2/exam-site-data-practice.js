@@ -1910,7 +1910,7 @@ const PRACTICE_QUESTIONS = {
       "id": 900120,
       "year": "orig",
       "num": 120,
-      "field": "realestate",
+      "field": "inheritance",
       "text": "貸宅地の相続税評価額は、その自用地としての価額が5,500万円、借地権割合が70％、借家権割合が30％、賃貸割合が100％である場合、 （   ）となる。",
       "opts": [
         "1,155万円",
@@ -4630,7 +4630,7 @@ const PRACTICE_QUESTIONS = {
       "id": 900290,
       "year": "orig",
       "num": 290,
-      "field": "tax",
+      "field": "inheritance",
       "text": "Ｍさんが暦年課税により叔父から現金216万円の贈与を受けた場合の贈与税の課税価格は、 （   ）である。",
       "opts": [
         "106万円",
@@ -4934,7 +4934,7 @@ const PRACTICE_QUESTIONS = {
       "id": 900309,
       "year": "orig",
       "num": 309,
-      "field": "tax",
+      "field": "inheritance",
       "text": "Ｑさんが暦年課税により叔母から現金219万円の贈与を受けた場合の贈与税の課税価格は、 （   ）である。",
       "opts": [
         "109万円",
@@ -5414,7 +5414,7 @@ const PRACTICE_QUESTIONS = {
       "id": 900339,
       "year": "orig",
       "num": 339,
-      "field": "tax",
+      "field": "inheritance",
       "text": "Ｗさんが暦年課税により叔父から現金222万円の贈与を受けた場合の贈与税の課税価格は、 （   ）である。",
       "opts": [
         "102万円",
@@ -5894,7 +5894,7 @@ const PRACTICE_QUESTIONS = {
       "id": 900369,
       "year": "orig",
       "num": 369,
-      "field": "tax",
+      "field": "inheritance",
       "text": "Ｚさんが暦年課税により叔父から現金228万円の贈与を受けた場合の贈与税の課税価格は、 （   ）である。",
       "opts": [
         "108万円",
@@ -6198,7 +6198,7 @@ const PRACTICE_QUESTIONS = {
       "id": 900388,
       "year": "orig",
       "num": 388,
-      "field": "tax",
+      "field": "inheritance",
       "text": "Ｂさんが暦年課税により叔母から現金231万円の贈与を受けた場合の贈与税の課税価格は、 （   ）である。",
       "opts": [
         "110万円",
@@ -6518,7 +6518,7 @@ const PRACTICE_QUESTIONS = {
       "id": 900408,
       "year": "orig",
       "num": 408,
-      "field": "tax",
+      "field": "inheritance",
       "text": "Ｅさんが暦年課税により伯父から現金238万円の贈与を受けた場合の贈与税の課税価格は、 （   ）である。",
       "opts": [
         "110万円",
@@ -7014,7 +7014,7 @@ const PRACTICE_QUESTIONS = {
       "id": 900439,
       "year": "orig",
       "num": 439,
-      "field": "tax",
+      "field": "inheritance",
       "text": "Ｆさんが暦年課税により従兄弟から現金245万円の贈与を受けた場合の贈与税の課税価格は、 （   ）である。",
       "opts": [
         "110万円",
@@ -7318,7 +7318,7 @@ const PRACTICE_QUESTIONS = {
       "id": 900458,
       "year": "orig",
       "num": 458,
-      "field": "tax",
+      "field": "inheritance",
       "text": "Ｇさんが暦年課税により従姉から現金252万円の贈与を受けた場合の贈与税の課税価格は、 （   ）である。",
       "opts": [
         "110万円",
@@ -7638,7 +7638,7 @@ const PRACTICE_QUESTIONS = {
       "id": 900478,
       "year": "orig",
       "num": 478,
-      "field": "tax",
+      "field": "inheritance",
       "text": "Ｏさんが暦年課税により従兄弟から現金268万円の贈与を受けた場合の贈与税の課税価格は、 （   ）である。",
       "opts": [
         "110万円",
