@@ -111,7 +111,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"></noscript>
 <style>
 :root {
   --bg:    #ffffff;
@@ -1530,7 +1531,7 @@ body.is-solving .site-footer{display:none!important}
   <!-- TOP NAV -->
   <nav class="topnav">
     <div class="topnav-inner">
-      <a class="topnav-logo" href="/index.html" onclick="event.preventDefault();gotoPage('quiz-start')" aria-label="FP2級マスター、ファイナンシャル・プランナー試験（FP2級）対策のトップへ">
+      <a class="topnav-logo" href="/" onclick="event.preventDefault();gotoPage('quiz-start')" aria-label="FP2級マスター、ファイナンシャル・プランナー試験（FP2級）対策のトップへ">
         <div class="topnav-logo-mark" aria-hidden="true"><span class="logo-mark-line">FP2級</span><span class="logo-mark-line logo-mark-line--sub">マスター</span></div>
         <span class="topnav-logo-stack">
           <span class="topnav-logo-text">FP2級マスター</span>
@@ -1604,7 +1605,7 @@ body.is-solving .site-footer{display:none!important}
       <button class="mobile-drawer-close" onclick="closeMobileDrawer()">
         <svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg>
       </button>
-      <a class="mobile-nav-item" id="mnav-top" href="/index.html" onclick="event.preventDefault();gotoPage('quiz-start');closeMobileDrawer()">
+      <a class="mobile-nav-item" id="mnav-top" href="/" onclick="event.preventDefault();gotoPage('quiz-start');closeMobileDrawer()">
         <svg viewBox="0 0 16 16"><path d="M2 13V6l6-4 6 4v7H10V9H6v4z"/></svg>TOP
       </a>
       <div style="height:1px;background:var(--border);margin:4px 0"></div>
@@ -1653,7 +1654,7 @@ body.is-solving .site-footer{display:none!important}
       <nav class="breadcrumb" aria-label="パンくずリスト">
         <ol class="breadcrumb-list">
           <li class="breadcrumb-item"><a href="/" title="FP2級マスター">FP2級マスター</a></li>
-          <li class="breadcrumb-item"><a href="/index.html" onclick="event.preventDefault();gotoPage('quiz-start')" title="FP2級マスター">FP2級マスター</a></li>
+          <li class="breadcrumb-item"><a href="/" onclick="event.preventDefault();gotoPage('quiz-start')" title="トップ">トップ</a></li>
           <li class="breadcrumb-item breadcrumb-current" aria-current="page">「ファイナンシャル・プランナー試験（FP2級）」の問題を解く</li>
         </ol>
       </nav>
@@ -1695,7 +1696,7 @@ body.is-solving .site-footer{display:none!important}
       <nav class="breadcrumb" aria-label="パンくずリスト">
         <ol class="breadcrumb-list">
           <li class="breadcrumb-item"><a href="/" title="FP2級マスター">FP2級マスター</a></li>
-          <li class="breadcrumb-item"><a href="/index.html" onclick="event.preventDefault();gotoPage('quiz-start')" title="FP2級マスター">FP2級マスター</a></li>
+          <li class="breadcrumb-item"><a href="/" onclick="event.preventDefault();gotoPage('quiz-start')" title="トップ">トップ</a></li>
           <li class="breadcrumb-item breadcrumb-current">一問一答</li>
         </ol>
       </nav>
@@ -1752,7 +1753,7 @@ body.is-solving .site-footer{display:none!important}
       <nav class="breadcrumb" aria-label="パンくずリスト">
         <ol class="breadcrumb-list">
           <li class="breadcrumb-item"><a href="/" title="FP2級マスター">FP2級マスター</a></li>
-          <li class="breadcrumb-item"><a href="/index.html" onclick="event.preventDefault();gotoPage('quiz-start')" title="FP2級マスター">FP2級マスター</a></li>
+          <li class="breadcrumb-item"><a href="/" onclick="event.preventDefault();gotoPage('quiz-start')" title="トップ">トップ</a></li>
           <li class="breadcrumb-item breadcrumb-current">一問一答・結果</li>
         </ol>
       </nav>
@@ -1841,7 +1842,7 @@ body.is-solving .site-footer{display:none!important}
       <nav class="breadcrumb" aria-label="パンくずリスト">
         <ol class="breadcrumb-list">
           <li class="breadcrumb-item"><a href="/" title="FP2級マスター">FP2級マスター</a></li>
-          <li class="breadcrumb-item"><a href="/index.html" onclick="event.preventDefault();gotoPage('quiz-start')" title="FP2級マスター">FP2級マスター</a></li>
+          <li class="breadcrumb-item"><a href="/" onclick="event.preventDefault();gotoPage('quiz-start')" title="トップ">トップ</a></li>
           <li class="breadcrumb-item breadcrumb-current" aria-current="page">記録・分析</li>
         </ol>
       </nav>
@@ -1905,7 +1906,7 @@ body.is-solving .site-footer{display:none!important}
       <nav class="breadcrumb" aria-label="パンくずリスト">
         <ol class="breadcrumb-list">
           <li class="breadcrumb-item"><a href="/" title="FP2級マスター">FP2級マスター</a></li>
-          <li class="breadcrumb-item"><a href="/index.html" onclick="event.preventDefault();gotoPage('quiz-start')" title="FP2級マスター">FP2級マスター</a></li>
+          <li class="breadcrumb-item"><a href="/" onclick="event.preventDefault();gotoPage('quiz-start')" title="トップ">トップ</a></li>
           <li class="breadcrumb-item breadcrumb-current" aria-current="page">復習</li>
         </ol>
       </nav>
@@ -1919,7 +1920,7 @@ body.is-solving .site-footer{display:none!important}
       <nav class="breadcrumb" aria-label="パンくずリスト">
         <ol class="breadcrumb-list">
           <li class="breadcrumb-item"><a href="/" title="FP2級マスター">FP2級マスター</a></li>
-          <li class="breadcrumb-item"><a href="/index.html" onclick="event.preventDefault();gotoPage('quiz-start')" title="FP2級マスター">FP2級マスター</a></li>
+          <li class="breadcrumb-item"><a href="/" onclick="event.preventDefault();gotoPage('quiz-start')" title="トップ">トップ</a></li>
           <li class="breadcrumb-item breadcrumb-current" aria-current="page">過去問</li>
         </ol>
       </nav>
@@ -1968,7 +1969,7 @@ body.is-solving .site-footer{display:none!important}
       <nav class="breadcrumb" aria-label="パンくずリスト">
         <ol class="breadcrumb-list">
           <li class="breadcrumb-item"><a href="/" title="FP2級マスター">FP2級マスター</a></li>
-          <li class="breadcrumb-item"><a href="/index.html" onclick="event.preventDefault();gotoPage('quiz-start')" title="FP2級マスター">FP2級マスター</a></li>
+          <li class="breadcrumb-item"><a href="/" onclick="event.preventDefault();gotoPage('quiz-start')" title="トップ">トップ</a></li>
           <li class="breadcrumb-item breadcrumb-current" aria-current="page">実践演習</li>
         </ol>
       </nav>
@@ -2029,7 +2030,7 @@ body.is-solving .site-footer{display:none!important}
   <footer class="site-footer" role="contentinfo">
       <div class="site-footer-scroll">
         <div class="site-footer-inner">
-          <a class="site-footer-brand" href="index.html" title="FP2級マスター（ファイナンシャル・プランナー試験（FP2級）対策）トップへ">
+          <a class="site-footer-brand" href="./" title="FP2級マスター（ファイナンシャル・プランナー試験（FP2級）対策）トップへ">
             <div class="topnav-logo-mark" aria-hidden="true"><span class="logo-mark-line">FP2級</span><span class="logo-mark-line logo-mark-line--sub">マスター</span></div>
           </a>
           <span class="site-footer-sep" aria-hidden="true"></span>
@@ -2039,7 +2040,7 @@ body.is-solving .site-footer{display:none!important}
           </nav>
           <span class="site-footer-sep" aria-hidden="true"></span>
           <nav class="site-footer-legal" aria-label="サイト情報・ポリシー">
-            <a href="index.html">トップ</a>
+            <a href="./">トップ</a>
             <a href="about.html">このサイトについて</a>
             <a href="q/index.html">過去問一覧</a>
             <a href="terms/index.html">用語解説</a>
@@ -2105,10 +2106,36 @@ function applyCsvImportedQuestions() {
   YEARS = Array.from(yset).sort(function (a, b) { return b - a; });
 }
 </script>
-<script src="exam-site-data-practice.js"></script>
-<script src="exam-site-data-past.js"></script>
-<script src="exam-site-data-ichimondou.js"></script>
+<!-- FP_ASYNC_DATA_LOADER -->
 <script>
+/* 問題データ（約1.3MB）を描画を止めずに並列で読み込み、読み終えてから
+   アプリ本体（type="text/x-app-deferred" のスクリプト）を元の順番どおりに実行する。 */
+(function(){
+  window.__appScriptsPending=true;
+  var srcs=['exam-site-data-practice.js','exam-site-data-past.js','exam-site-data-ichimondou.js'], left=srcs.length;
+  function runApp(){
+    var list=document.querySelectorAll('script[type="text/x-app-deferred"]');
+    for(var i=0;i<list.length;i++){
+      var o=list[i], n=document.createElement('script');
+      n.text=o.text;
+      o.parentNode.replaceChild(n,o);
+    }
+    window.__appScriptsPending=false;
+    document.dispatchEvent(new Event('app:scripts-ready'));
+  }
+  function done(){
+    if(--left>0) return;
+    if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', runApp);
+    else runApp();
+  }
+  srcs.forEach(function(src){
+    var s=document.createElement('script');
+    s.src=src; s.async=false; s.onload=done; s.onerror=done;
+    document.head.appendChild(s);
+  });
+})();
+</script>
+<script type="text/x-app-deferred">
 
 // ===== GAMIFICATION ENGINE =====
 
@@ -5617,6 +5644,10 @@ function handleDailyFirstVisit(){
   u.visitMarks=u.visitMarks||{};
   const key=localDateKey();
   if(u.visitMarks.firstVisitDate===key) return;
+  // 初めての訪問（検索から来た人・検索エンジンのクローラーを含む）では、レターを画面に重ねて表示しない。
+  // 最初の画面を全面ポップアップで覆うと、内容が読めず検索評価（モバイルの全画面広告扱い・LCP）も下がるため。
+  // レター自体は一覧に保存し、2回目以降の訪問からはその日最初の訪問で表示する。
+  const isReturningVisitor=!!u.visitMarks.firstVisitDate;
   u.visitMarks.firstVisitDate=key;
   u.visitMarks.missionSpotlightDate=key;
   const daily=buildDailyVisitLetter();
@@ -5637,7 +5668,7 @@ function handleDailyFirstVisit(){
   const quizStartActive=document.getElementById('page-quiz-start')?.classList.contains('active');
   if(quizStartActive) renderDailyStatus();
   // 問題ページの「アプリで演習する」から問題を直接開いたときは、問題の上に重ねて表示しない（レター一覧には保存済み）
-  if(!window.__appDeepLinked) forceShowDailyFirstVisitLetter(u, letterId);
+  if(isReturningVisitor && !window.__appDeepLinked) forceShowDailyFirstVisitLetter(u, letterId);
 }
 
 function getBadgeShareColors(badge){
@@ -6889,7 +6920,8 @@ loadDB();
   renderOrigPage();
   // URL のハッシュ（#past・#review など）で指定された画面を開く。問題を直接開いたときは移動しない。
   const openInitialPage=()=>{ if(!window.__appDeepLinked) gotoPage(window.__appInitialPage||'quiz-start'); };
-  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', openInitialPage);
+  if(window.__appScriptsPending) document.addEventListener('app:scripts-ready', openInitialPage, {once:true});
+  else if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', openInitialPage);
   else openInitialPage();
 })();
 // Supabaseセッションがあればログイン済みユーザーに切り替え
@@ -7017,7 +7049,7 @@ loadDB();
   </div>
 </div>
 <div id="g-tooltip"></div>
-<script>
+<script type="text/x-app-deferred">
 (function(){
   const el=document.getElementById('g-tooltip');
   const touchUi=window.matchMedia('(hover: none) and (pointer: coarse)').matches;
@@ -7188,7 +7220,7 @@ loadDB();
 </div>
 
 <!-- ===== 追加JavaScript ===== -->
-<script>
+<script type="text/x-app-deferred">
 (function(){
 'use strict';
 

@@ -262,6 +262,13 @@ def main() -> int:
         errors.append("index.html: 問題を直接開くリンク（#past-play-）の処理がありません")
     if "window.renderSrsBanner=renderSrsBanner" not in idx_text:
         errors.append("index.html: 復習画面の renderSrsBanner が公開されていません（復習タブでエラーになります）")
+    # 初めての訪問者（検索からの訪問・クローラー）には応援レターを画面に重ねて表示しない（SEO：全画面ポップアップ・LCP）
+    if "isReturningVisitor && !window.__appDeepLinked" not in idx_text:
+        errors.append("index.html: 初回訪問で応援レターのポップアップを出さない処理（isReturningVisitor）がありません")
+    # 問題ページの title は「FP3級 過去問 …」で始める（patch 09）
+    sample_q = ROOT / "q/past/y2025/q01/index.html"
+    if sample_q.is_file() and "<title>FP3級 過去問 " not in sample_q.read_text(encoding="utf-8")[:6000]:
+        errors.append("q/past/y2025/q01: title が「FP3級 過去問 …」で始まっていません（patch 09・tools/q_page_seo.py）")
 
     # 法改正で変わる数値（data/law_parameters.py）：改正前の値が現行の値として残っていないか
     r_law = subprocess.run([sys.executable, "tools/check_law_parameters.py", "--check"], cwd=ROOT,

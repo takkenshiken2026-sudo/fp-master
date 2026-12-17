@@ -17,6 +17,7 @@
 | 06-prepare_public_site.patch | tools/prepare_public_site.sh | q-materials.css と FP2級実技の資料画像（assets/q-diagrams/fp2-*.png）を公開フォルダへ配置 |
 | 07-validate_csv.patch | tools/validate_csv.py | 記述・○×問題（FP2級実技）の正解を文字列で許容 |
 | 08-seo_utils.patch | tools/seo_utils.py | `data/noindex_terms.txt` の用語ページに noindex を付けてサイトマップから外す |
+| 09-q_page_seo.patch | tools/q_page_seo.py | 問題ページの title・H1・説明文の先頭を「FP3級 過去問 令和7年度 学科 第1問…」にする（試験の正式名で検索結果の表示幅が埋まり、年度・問題番号・分野が切れていたため） |
 
 ## テンプレ同期のあとにやること
 

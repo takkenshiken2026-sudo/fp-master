@@ -75,7 +75,9 @@ python3 tools/fp_site_build.py
 テンプレ同期で上書きされる共通ファイルへの FP 固有の修正（過去問の資料表示・検証済み解説の表示など）を
 `tools/fp_engine_patches/` から再適用し、`tools/build_all.py` を実行したあと、
 `tools/check_fp_site_customizations.py` で修正が生成物に反映されているかを検査します。
-`build_all.py` だけを実行すると、同期後に修正が消えていても気づけません。詳細は [tools/fp_engine_patches/README.md](tools/fp_engine_patches/README.md)。
+`build_all.py` だけを実行すると、同期後に修正が消えていても気づけません。
+
+ビルドの最後に `tools/fp_seo_enhance.py` が、SEO・表示速度の仕上げ（アプリの問題データの非同期読み込み、Google Fonts の非ブロッキング化、内部リンクを正規 URL にそろえる、`404.html`、サイトマップの lastmod を本文が変わった日にする）を生成物に適用します。lastmod の記録は `data/sitemap_lastmod.json`（ビルド後にコミットしてください）。詳細は [tools/fp_engine_patches/README.md](tools/fp_engine_patches/README.md)。
 
 FP3級 過去問・一問一答の解説の正本は `data/fp3_past_explanations/`、FP2級 過去問（学科）は `data/fp2_past_explanations/`、FP2級 実技（問題文・公式の正解・解説）は `data/fp2_jitsugi/` です（CSV を直接編集しない。FP2級の CSV はビルドのたびに作り直されます）。
 

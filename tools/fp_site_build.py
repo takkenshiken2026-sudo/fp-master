@@ -18,7 +18,8 @@ FPマスター（fp-master）の本番ビルドの入口。GitHub Actions もこ
   2. アプリの解説の改行保持（index.html の CSS）を確認し、消えていれば戻す
   3. 図表 JSON と検証済み解説を、正本（tools/fp3_* ・ data/fp3_past_explanations/）から再生成する
   4. tools/build_all.py を実行する
-  5. tools/check_fp_site_customizations.py で生成物を検査する
+  5. tools/fp_seo_enhance.py で SEO・表示速度の仕上げを生成物に適用する
+  6. tools/check_fp_site_customizations.py・fp_seo_enhance.py --check で生成物を検査する
 
 このファイル・tools/fp_engine_patches/・tools/check_fp_site_customizations.py は
 FPマスター固有で、テンプレの同期リストに含まれないため同期で上書きされない。
@@ -152,8 +153,12 @@ def main() -> int:
     run([py, "tools/build_all.py"])
     add_fp2_sitemap_to_robots()
 
-    print("== 5. FP固有の修正が生成物に反映されているか検査")
+    print("== 5. SEO・表示速度の仕上げ（データの非同期読み込み・フォント・内部リンク・404・lastmod）")
+    run([py, "tools/fp_seo_enhance.py"])
+
+    print("== 6. FP固有の修正が生成物に反映されているか検査")
     run([py, "tools/check_fp_site_customizations.py"])
+    run([py, "tools/fp_seo_enhance.py", "--check"])
     return 0
 
 
