@@ -80,7 +80,7 @@
 "lastmod": "2026-12-17"
 },
 "https://fp-master.jp/articles/attr-highschool-student/": {
-"hash": "160d73bd07a1bef7",
+"hash": "e664e7e729e3f750",
 "lastmod": "2026-12-17"
 },
 "https://fp-master.jp/articles/attr-homemaker/": {
@@ -128,7 +128,7 @@
 "lastmod": "2026-12-17"
 },
 "https://fp-master.jp/articles/compare-am-pm-difficulty/": {
-"hash": "6c245bfb5eee423b",
+"hash": "0f01312795e3a9cc",
 "lastmod": "2026-12-17"
 },
 "https://fp-master.jp/articles/compare-fp-vs-lifeplanner/": {
@@ -152,7 +152,7 @@
 "lastmod": "2026-12-17"
 },
 "https://fp-master.jp/articles/compare-one-shot-vs-retake/": {
-"hash": "363684ba05ddfaa2",
+"hash": "0ffd6e93d2c6a3ac",
 "lastmod": "2026-12-17"
 },
 "https://fp-master.jp/articles/compare-paper-vs-cbt/": {
@@ -164,7 +164,7 @@
 "lastmod": "2026-12-17"
 },
 "https://fp-master.jp/articles/compare-self-study-vs-correspondence/": {
-"hash": "aaf06dc2bde4639a",
+"hash": "5a31cb1160f86848",
 "lastmod": "2026-12-17"
 },
 "https://fp-master.jp/articles/compare-textbook-vs-app/": {
@@ -196,7 +196,7 @@
 "lastmod": "2026-12-17"
 },
 "https://fp-master.jp/articles/exam-wp-written-pass-practical-fail/": {
-"hash": "84858a93f051444f",
+"hash": "a487854ad886d521",
 "lastmod": "2026-12-17"
 },
 "https://fp-master.jp/articles/exam-wp-written-vs-practical/": {
@@ -216,7 +216,7 @@
 "lastmod": "2026-12-17"
 },
 "https://fp-master.jp/articles/faq-cancel-application/": {
-"hash": "55466ee2c6c2caf8",
+"hash": "93fc473c65c37b50",
 "lastmod": "2026-12-17"
 },
 "https://fp-master.jp/articles/faq-cbt-exam/": {
@@ -232,15 +232,15 @@
 "lastmod": "2026-12-17"
 },
 "https://fp-master.jp/articles/faq-exam-fee/": {
-"hash": "2fedf6f9d769a809",
+"hash": "b354664a9eb44b33",
 "lastmod": "2026-12-17"
 },
 "https://fp-master.jp/articles/faq-exam-schedule/": {
-"hash": "a6d5e3da2c472747",
+"hash": "996eba304a52b6e6",
 "lastmod": "2026-12-17"
 },
 "https://fp-master.jp/articles/faq-exam-venues/": {
-"hash": "117e7f9ba6237e0b",
+"hash": "150620fc92da48a2",
 "lastmod": "2026-12-17"
 },
 "https://fp-master.jp/articles/faq-fail-patterns/": {
@@ -356,11 +356,15 @@
 "lastmod": "2026-12-17"
 },
 "https://fp-master.jp/articles/index.html": {
-"hash": "b87244997072ea34",
+"hash": "37a702bca39c4282",
 "lastmod": "2026-12-17"
 },
 "https://fp-master.jp/articles/reform-fp3-2026-changes/": {
-"hash": "f36e48f5fac07306",
+"hash": "7ce151a64ead59c2",
+"lastmod": "2026-12-17"
+},
+"https://fp-master.jp/articles/reform-fp3-2027-changes/": {
+"hash": "3349cd43a5d05472",
 "lastmod": "2026-12-17"
 },
 "https://fp-master.jp/articles/reform-housing-loan/": {
@@ -396,7 +400,7 @@
 "lastmod": "2026-12-17"
 },
 "https://fp-master.jp/articles/reform-tax-reform-2025-2026/": {
-"hash": "8f85d92574cbfaa5",
+"hash": "f5ebae8996bd8349",
 "lastmod": "2026-12-17"
 },
 "https://fp-master.jp/articles/tools-audio-video/": {
@@ -556,7 +560,7 @@
 "lastmod": "2026-12-17"
 },
 "https://fp-master.jp/fp2/articles/faq-fp2-exam-fee/": {
-"hash": "c2b8864f88e6c383",
+"hash": "a1140f526f0b86ec",
 "lastmod": "2026-12-17"
 },
 "https://fp-master.jp/fp2/articles/faq-fp2-pass-rate/": {
@@ -576,11 +580,11 @@
 "lastmod": "2026-12-17"
 },
 "https://fp-master.jp/fp2/articles/faq-fp2-retake/": {
-"hash": "5483cc426b2524ff",
+"hash": "ae79d8b6b7abed25",
 "lastmod": "2026-12-17"
 },
 "https://fp-master.jp/fp2/articles/faq-fp2-schedule/": {
-"hash": "45298ef4b261d951",
+"hash": "5bb51945d1e4f069",
 "lastmod": "2026-12-17"
 },
 "https://fp-master.jp/fp2/articles/faq-fp2-self-study/": {
@@ -644,11 +648,11 @@
 "lastmod": "2026-12-17"
 },
 "https://fp-master.jp/fp2/articles/fp2-exam-day-flow/": {
-"hash": "6da51965ddf3304a",
+"hash": "2e2f804309a83247",
 "lastmod": "2026-12-17"
 },
 "https://fp-master.jp/fp2/articles/fp2-exam-format-overview/": {
-"hash": "9ea550c30b896f36",
+"hash": "7461da614d9ca85d",
 "lastmod": "2026-12-17"
 },
 "https://fp-master.jp/fp2/articles/fp2-fail-patterns/": {
@@ -672,7 +676,11 @@
 "lastmod": "2026-12-17"
 },
 "https://fp-master.jp/fp2/articles/index.html": {
-"hash": "bc95f94024d7a8e8",
+"hash": "b82577975e83b80d",
+"lastmod": "2026-12-17"
+},
+"https://fp-master.jp/fp2/articles/reform-fp2-2027-changes/": {
+"hash": "b2f5e63a8834ea88",
 "lastmod": "2026-12-17"
 },
 "https://fp-master.jp/fp2/privacy.html": {
