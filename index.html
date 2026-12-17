@@ -1506,7 +1506,7 @@ body.is-solving .site-footer{display:none!important}
         <div class="form-group"><label class="form-label">パスワード</label><input class="form-input" id="login-pw" type="password" placeholder="••••••••"></div>
         <div class="auth-err" id="login-err"></div>
         <button class="btn-auth" onclick="doLogin()">ログイン</button>
-        <div class="auth-demo" style="margin-top:10px"><a onclick="sendPasswordReset()">パスワードを忘れた方はこちら</a></div>
+        <div class="auth-demo" style="margin-top:10px"><a href="#" role="button" onclick="sendPasswordReset();return false;">パスワードを忘れた方はこちら</a></div>
       </div>
       <div id="auth-register" style="display:none">
         <div class="form-group"><label class="form-label">お名前</label><input class="form-input" id="reg-name" type="text" placeholder="田中 太郎"></div>
@@ -1653,7 +1653,6 @@ body.is-solving .site-footer{display:none!important}
     <div class="page active" id="page-quiz-start">
       <nav class="breadcrumb" aria-label="パンくずリスト">
         <ol class="breadcrumb-list">
-          <li class="breadcrumb-item"><a href="/" title="FP3級マスター">FP3級マスター</a></li>
           <li class="breadcrumb-item"><a href="/" onclick="event.preventDefault();gotoPage('quiz-start')" title="トップ">トップ</a></li>
           <li class="breadcrumb-item breadcrumb-current" aria-current="page">「ファイナンシャル・プランナー試験（FP3級）」の問題を解く</li>
         </ol>
@@ -1695,7 +1694,6 @@ body.is-solving .site-footer{display:none!important}
     <div class="page" id="page-ichimondou">
       <nav class="breadcrumb" aria-label="パンくずリスト">
         <ol class="breadcrumb-list">
-          <li class="breadcrumb-item"><a href="/" title="FP3級マスター">FP3級マスター</a></li>
           <li class="breadcrumb-item"><a href="/" onclick="event.preventDefault();gotoPage('quiz-start')" title="トップ">トップ</a></li>
           <li class="breadcrumb-item breadcrumb-current">一問一答</li>
         </ol>
@@ -1752,7 +1750,6 @@ body.is-solving .site-footer{display:none!important}
     <div class="page" id="page-ichimondou-score">
       <nav class="breadcrumb" aria-label="パンくずリスト">
         <ol class="breadcrumb-list">
-          <li class="breadcrumb-item"><a href="/" title="FP3級マスター">FP3級マスター</a></li>
           <li class="breadcrumb-item"><a href="/" onclick="event.preventDefault();gotoPage('quiz-start')" title="トップ">トップ</a></li>
           <li class="breadcrumb-item breadcrumb-current">一問一答・結果</li>
         </ol>
@@ -1841,7 +1838,6 @@ body.is-solving .site-footer{display:none!important}
     <div class="page" id="page-dash">
       <nav class="breadcrumb" aria-label="パンくずリスト">
         <ol class="breadcrumb-list">
-          <li class="breadcrumb-item"><a href="/" title="FP3級マスター">FP3級マスター</a></li>
           <li class="breadcrumb-item"><a href="/" onclick="event.preventDefault();gotoPage('quiz-start')" title="トップ">トップ</a></li>
           <li class="breadcrumb-item breadcrumb-current" aria-current="page">記録・分析</li>
         </ol>
@@ -1905,7 +1901,6 @@ body.is-solving .site-footer{display:none!important}
     <div class="page" id="page-review">
       <nav class="breadcrumb" aria-label="パンくずリスト">
         <ol class="breadcrumb-list">
-          <li class="breadcrumb-item"><a href="/" title="FP3級マスター">FP3級マスター</a></li>
           <li class="breadcrumb-item"><a href="/" onclick="event.preventDefault();gotoPage('quiz-start')" title="トップ">トップ</a></li>
           <li class="breadcrumb-item breadcrumb-current" aria-current="page">復習</li>
         </ol>
@@ -1919,7 +1914,6 @@ body.is-solving .site-footer{display:none!important}
     <div class="page" id="page-past-config">
       <nav class="breadcrumb" aria-label="パンくずリスト">
         <ol class="breadcrumb-list">
-          <li class="breadcrumb-item"><a href="/" title="FP3級マスター">FP3級マスター</a></li>
           <li class="breadcrumb-item"><a href="/" onclick="event.preventDefault();gotoPage('quiz-start')" title="トップ">トップ</a></li>
           <li class="breadcrumb-item breadcrumb-current" aria-current="page">過去問</li>
         </ol>
@@ -1968,7 +1962,6 @@ body.is-solving .site-footer{display:none!important}
     <div class="page" id="page-orig">
       <nav class="breadcrumb" aria-label="パンくずリスト">
         <ol class="breadcrumb-list">
-          <li class="breadcrumb-item"><a href="/" title="FP3級マスター">FP3級マスター</a></li>
           <li class="breadcrumb-item"><a href="/" onclick="event.preventDefault();gotoPage('quiz-start')" title="トップ">トップ</a></li>
           <li class="breadcrumb-item breadcrumb-current" aria-current="page">実践演習</li>
         </ol>

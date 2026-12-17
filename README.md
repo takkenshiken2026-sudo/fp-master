@@ -77,7 +77,7 @@ python3 tools/fp_site_build.py
 `tools/check_fp_site_customizations.py` で修正が生成物に反映されているかを検査します。
 `build_all.py` だけを実行すると、同期後に修正が消えていても気づけません。
 
-ビルドの最後に `tools/fp_seo_enhance.py` が、SEO・表示速度の仕上げ（アプリの問題データの非同期読み込み、Google Fonts の非ブロッキング化、内部リンクを正規 URL にそろえる、`404.html`、サイトマップの lastmod を本文が変わった日にする）を生成物に適用します。lastmod の記録は `data/sitemap_lastmod.json`（ビルド後にコミットしてください）。詳細は [tools/fp_engine_patches/README.md](tools/fp_engine_patches/README.md)。
+ビルドの最後に `tools/fp_seo_enhance.py` が、SEO・表示速度の仕上げ（アプリの問題データの非同期読み込み、Google Fonts の非ブロッキング化、内部リンクを正規 URL にそろえる、FP3級・FP2級の同じ用語のページを title と相互リンクで区別、アプリのパンくずの修正、`404.html`、サイトマップの lastmod を本文が変わった日にする）を生成物に適用します。公開用（`public_site/`）だけには、さらにアプリ本体の JS を外部ファイル（`app-N.js`）に切り出し、共通 CSS をページの種類ごとに未使用ルールを除いた版（`site-pages-q.css` など）に差し替えます。開発用の `index.html`・`site-pages.css` はそのまま編集してください。lastmod の記録は `data/sitemap_lastmod.json`（ビルド後にコミットしてください）。詳細は [tools/fp_engine_patches/README.md](tools/fp_engine_patches/README.md)。
 
 FP3級 過去問・一問一答の解説の正本は `data/fp3_past_explanations/`、FP2級 過去問（学科）は `data/fp2_past_explanations/`、FP2級 実技（問題文・公式の正解・解説）は `data/fp2_jitsugi/` です（CSV を直接編集しない。FP2級の CSV はビルドのたびに作り直されます）。
 
