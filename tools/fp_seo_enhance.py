@@ -156,7 +156,19 @@ def fix_spa_markup(text: str, home: str) -> str:
         '<a onclick="sendPasswordReset()">',
         '<a href="#" role="button" onclick="sendPasswordReset();return false;">',
     )
+    # FP2級（/fp2/ 配下）のアプリは、画面を開くたびに canonical・og:url を JS で書き換える際、
+    # 配置場所（/fp2）を付けずに FP3級のトップ（https://fp-master.jp/）にしていた。
+    # 検索エンジンは JS 実行後の canonical を読むため、FP2級トップが FP3級トップの重複扱いになる。
+    # SNS 共有の URL も同じく FP3級のトップになっていた。
+    sub = home.rstrip("/")
+    if sub:
+        text = text.replace(_CANON_BASE_JS, _CANON_BASE_JS[:-1] + f" + '{sub}';", 1)
+        text = text.replace(_SHARE_URL_JS, f"const SHARE_URL = (SITE_CONFIG.siteOrigin || 'https://fp-master.jp') + '{sub}/';", 1)
     return text
+
+
+_CANON_BASE_JS = "const base = String((window.SITE_CONFIG && SITE_CONFIG.siteOrigin) || 'https://fp-master.jp').replace(/\\/$/, '');"
+_SHARE_URL_JS = "const SHARE_URL = (SITE_CONFIG.siteOrigin || 'https://fp-master.jp');"
 
 
 def is_async_data_applied(text: str) -> bool:
@@ -722,6 +734,15 @@ def check() -> list[str]:
         if _SPA_DUP_CRUMB_RE.search(t) or '<a onclick="sendPasswordReset()">' in t:
             errors.append(f"{spa}: パンくずの重複または href のないリンクが残っています")
         home = "/fp2/" if spa.startswith("fp2/") else "/"
+        if home != "/":
+            js_text = t
+            for name in re.findall(r"'(app-\d+\.js)\?v=", t):
+                if (p.parent / name).is_file():
+                    js_text += (p.parent / name).read_text(encoding="utf-8")
+            if "SITE_CONFIG.siteOrigin) || 'https://fp-master.jp').replace(/\\/$/, '') + '/fp2';" not in js_text:
+                errors.append(f"{spa}: canonical を書き換える処理に /fp2 が付いていません（FP3級トップの重複扱いになります）")
+            if "+ '/fp2/';" not in js_text:
+                errors.append(f"{spa}: SNS 共有の URL が FP2級のトップになっていません")
         if f'<a href="{home}" onclick="event.preventDefault();gotoPage(' not in t:
             errors.append(f"{spa}: パンくずの「トップ」がその級のトップ（{home}）を指していません")
         if not is_async_data_applied(t):
