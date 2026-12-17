@@ -549,6 +549,217 @@ def html_escape(s: str) -> str:
 
 
 # ---------------------------------------------------------------------------
+# 8. 問題ページ → 用語ページのリンクと、title への論点名
+# ---------------------------------------------------------------------------
+# 問題ページ（約1,600件）から個別の用語ページへのリンクがなく、title も分野名しか入っていなかった。
+# 問題文・選択肢・解説を用語集（その級の用語ページ）と照合し、
+#   - 「この問題に出てくる用語」として用語ページへリンクする
+#   - 問題文の中心になっている用語を title・H1 に入れる（例: …第1問 可処分所得（ライフプランニングと資金計画）…）
+# 論点名は誤りを避けるため保守的に選び、決めきれない問題では入れない。
+
+# 分野名・制度名に近く、論点名として広すぎる語（リンクはするが title には入れない）
+TOPIC_TOO_BROAD = {
+    "所得税", "相続税", "贈与税", "住民税", "法人税", "消費税", "所得控除", "税額控除",
+    "保険料", "保険金", "給付金", "被相続人", "相続人", "契約者", "受取人", "不動産",
+    "金融商品", "投資信託", "生命保険", "損害保険", "社会保険", "公的年金",
+    "被保険者", "保険契約者", "保険金受取人", "被保険者等", "保険会社", "相続税評価額", "固定資産税評価額",
+}
+# 括弧つきの用語（例: PER（株価収益率））の片方として照合に使わない語
+_ALIAS_EXCLUDE = {"FP", "保険", "相続", "贈与", "年金", "介護", "民間", "任意", "元本", "利率", "仲値", "底地"}
+_COMPOUND_CHAR = re.compile(r"[\u4e00-\u9fff\u30a0-\u30ffー々]")
+_TERM_NAME_RE = re.compile(r"<title>(.+?)とは？")
+Q_TERMS_MARK = 'class="q-block q-terms'
+# 見た目は「関連ページ」と同じ（.q-related .related-box の指定を使う）
+Q_TERMS_CLASS = 'class="q-block q-terms q-related"'
+
+
+def load_term_surfaces(terms_dir: Path) -> tuple[dict[str, str], dict[str, str]]:
+    """(用語名 → ファイル名, 照合する表記 → 用語名)。noindex の用語ページは除く。"""
+    files: dict[str, str] = {}
+    for f in sorted(terms_dir.glob("g-*.html")):
+        head = f.read_text(encoding="utf-8")[:6000]
+        if _is_noindex(head):
+            continue
+        m = _TERM_NAME_RE.search(head)
+        if m:
+            files[_html_unescape(m.group(1))] = f.name
+    owners: dict[str, set[str]] = {}
+    for t in files:
+        owners.setdefault(t, set()).add(t)
+        m = re.match(r"^(.+?)（(.+)）$", t)
+        # 括弧が限定語（例: 介護保険（民間）・路線価方式（相続））なら、前半を別名にしない
+        if m and m.group(2) not in _ALIAS_EXCLUDE:
+            for a in (m.group(1), m.group(2)):
+                if len(a) >= 2 and a not in _ALIAS_EXCLUDE:
+                    owners.setdefault(a, set()).add(t)
+    # 複数の用語に当たる表記（例: 基礎控除 → 贈与税／相続税）は、用語名そのもの以外は使わない
+    surfaces = {a: (a if a in files else next(iter(ts))) for a, ts in owners.items() if a in files or len(ts) == 1}
+    return files, surfaces
+
+
+def _html_unescape(s: str) -> str:
+    import html as _h
+    return _h.unescape(s)
+
+
+# 全角英数（ＰＥＲ・ＮＩＳＡ など）を半角にそろえる（1文字→1文字なので位置はずれない）
+_FULLWIDTH = {c: c - 0xFEE0 for c in range(0xFF01, 0xFF5F)}
+
+
+def _plain(fragment: str) -> str:
+    return _html_unescape(re.sub(r"<[^>]+>", " ", fragment)).translate(_FULLWIDTH)
+
+
+def _block_text(page: str, cls: str) -> str:
+    m = re.search(rf'<(div|ol) class="{cls}">(.*?)</\1>\s*</section>', page, re.S)
+    if not m:
+        return ""
+    return _plain(m.group(2))
+
+
+def _question_sentence(page: str) -> str:
+    """問題文のうち、最初の段落の「〈資料〉」より前（＝問いの文）。"""
+    m = re.search(r'<div class="q-stem">\s*<p>(.*?)</p>', page, re.S)
+    if not m:
+        return ""
+    return re.split(r"[〈＜<]資料|下記|下表|次の表", _plain(m.group(1)))[0]
+
+
+_SUBJECT_END = re.compile(r"に関する|について|に係る|は、|は，|は（|は\(")
+
+
+def subject_topic(sentence: str, surfaces: dict[str, str]) -> str | None:
+    """問いの文の主語部分（「〜に関する」「〜は、」より前）で最初に出てくる用語の、title 用の表記。
+    複合語の途中にある一致（例: 低解約返戻金型終身保険 の「解約返戻金」）と、広すぎる語は使わない。"""
+    m = _SUBJECT_END.search(sentence)
+    subject = sentence[: m.start()] if m else ""
+    # 「〜である場合、Ａ社のＰＥＲは」の形は、条件の部分ではなく最後の節が問われている。
+    # 最後の節に用語が無ければ論点名は付けない（条件の部分の語を付けると誤った論点名になりやすい）
+    return _first_term(re.split(r"場合、|場合の|場合に、", subject)[-1], surfaces)
+
+
+def _first_term(subject: str, surfaces: dict[str, str]) -> str | None:
+    if not subject:
+        return None
+    used = [False] * len(subject)
+    hits: list[tuple[int, int, str]] = []
+    for a in sorted(surfaces, key=lambda x: (-len(x), x)):
+        for mm in re.finditer(re.escape(a), subject):
+            if any(used[mm.start() : mm.end()]):
+                continue
+            for i in range(mm.start(), mm.end()):
+                used[i] = True
+            before = (
+                mm.start() > 0
+                and (_COMPOUND_CHAR.match(subject[mm.start() - 1]) or subject[mm.start() - 1].isascii() and subject[mm.start() - 1].isalpha())
+                and _COMPOUND_CHAR.match(a[0])
+                and not subject[: mm.start()].endswith("公的")
+            )
+            after = mm.end() < len(subject) and _COMPOUND_CHAR.match(subject[mm.end()]) and _COMPOUND_CHAR.match(a[-1])
+            if not before and not after:
+                hits.append((mm.start(), -len(a), a))
+    for _, _, a in sorted(hits):
+        t = surfaces[a]
+        if t not in TOPIC_TOO_BROAD and a not in TOPIC_TOO_BROAD and len(t) >= 3:
+            # title には問題文と同じ表記を使う（例: 地震保険料控除・消費者物価指数）。正式名＋略称の形なら短いほう
+            return a if a != t else topic_label(t)
+    return None
+
+
+def match_terms(text: str, surfaces: dict[str, str]) -> dict[str, float]:
+    """長い表記から順に照合（短い語が長い語の一部として数えられないように）。
+    直前が漢字・カタカナの一致（複合語の途中。例: 介護医療保険の「医療保険」）は 0.3 として数える。"""
+    used = [False] * len(text)
+    found: dict[str, float] = {}
+    for a in sorted(surfaces, key=lambda x: (-len(x), x)):
+        for m in re.finditer(re.escape(a), text):
+            if any(used[m.start() : m.end()]):
+                continue
+            for i in range(m.start(), m.end()):
+                used[i] = True
+            inner = m.start() > 0 and _COMPOUND_CHAR.match(text[m.start() - 1]) and _COMPOUND_CHAR.match(a[0])
+            t = surfaces[a]
+            found[t] = found.get(t, 0.0) + (0.3 if inner else 1.0)
+    return found
+
+
+def question_terms(page: str, surfaces: dict[str, str]) -> tuple[str | None, list[str]]:
+    """(title に入れる論点名, リンクする用語の並び)。
+    論点名は問いの文の主語部分からだけ選ぶ（〈資料〉の項目名や選択肢の語は論点とは限らず、
+    誤った論点名を title に入れるより入れないほうがよいため）。"""
+    stem = match_terms(_block_text(page, "q-stem"), surfaces)
+    opts = match_terms(_block_text(page, "q-opts"), surfaces)
+    expl = match_terms(_block_text(page, "q-exp"), surfaces)
+    score: dict[str, float] = {}
+    for d, w in ((stem, 3), (opts, 2), (expl, 1)):
+        for t, c in d.items():
+            score[t] = score.get(t, 0.0) + w * c
+    ranked = sorted(score, key=lambda t: (-score[t], -len(t), t))
+    links = [t for t in ranked if score[t] >= 1][:8]
+
+    topic = subject_topic(_question_sentence(page), surfaces)
+    return topic, links
+
+
+def topic_label(term: str) -> str:
+    """title 用の短い表記（例: 労働者災害補償保険（労災保険）→ 労災保険、NISA（少額投資非課税制度）→ NISA）。"""
+    m = re.match(r"^(.+?)（(.+)）$", term)
+    if not m:
+        return term
+    a, b = m.group(1), m.group(2)
+    return min((x for x in (a, b) if x not in _ALIAS_EXCLUDE and len(x) >= 2), key=len, default=term)
+
+
+_Q_TITLE_RE = re.compile(r"(<title>[^<]*? 第\d+問)（")
+_Q_H1_RE = re.compile(r'(<h1 class="q-h1">[^<]*? 第\d+問)（')
+
+
+def enhance_question_pages(tree: Path) -> tuple[int, int]:
+    """問題ページに用語リンクと論点名を入れる。戻り値: (用語リンクを入れたページ数, 論点名を入れたページ数)"""
+    n_links = n_topic = 0
+    for site in ("", "fp2"):
+        sdir = tree / site if site else tree
+        terms_dir, qdir = sdir / "terms", sdir / "q"
+        if not terms_dir.is_dir() or not qdir.is_dir():
+            continue
+        files, surfaces = load_term_surfaces(terms_dir)
+        prefix = f"/{site}/terms/" if site else "/terms/"
+        for p in sorted(qdir.glob("*/*/index.html")) + sorted(qdir.glob("*/*/*/index.html")):
+            page = p.read_text(encoding="utf-8")
+            if '<div class="q-stem">' not in page or Q_TERMS_MARK in page:
+                continue
+            topic, links = question_terms(page, surfaces)
+            new = page
+            if links:
+                items = "".join(
+                    f'<a class="related-link" href="{prefix}{files[t]}">{html_escape(t)}</a>' for t in links
+                )
+                box = (
+                    f'<section {Q_TERMS_CLASS} aria-labelledby="q-terms-h"><h2 id="q-terms-h" class="q-h2">'
+                    f"この問題に出てくる用語</h2>"
+                    f'<p class="q-similar-lead">用語の意味・数値・よくある誤りは、用語解説で確認できます。</p>'
+                    f'<div class="related-box"><div class="related-links">{items}</div></div></section>\n  '
+                )
+                for anchor in ('<section class="q-block q-similar"', '<section class="q-block q-related"'):
+                    if anchor in new:
+                        new = new.replace(anchor, box + anchor, 1)
+                        n_links += 1
+                        break
+            if topic and not _is_noindex(page):
+                label = html_escape(topic)
+                m = _Q_TITLE_RE.search(new)
+                if m:
+                    old_title = re.search(r"<title>([^<]*)</title>", new).group(1)
+                    new_title = old_title.replace(m.group(1)[len("<title>"):] + "（", m.group(1)[len("<title>"):] + f" {label}（", 1)
+                    new = new.replace(old_title, new_title)
+                    new = _Q_H1_RE.sub(lambda mm: f"{mm.group(1)} {label}（", new, count=1)
+                    n_topic += 1
+            if new != page:
+                p.write_text(new, encoding="utf-8")
+    return n_links, n_topic
+
+
+# ---------------------------------------------------------------------------
 # 6. 共通 CSS をページの種類ごとに軽くする（公開用だけ）
 # ---------------------------------------------------------------------------
 # site-pages.css（約150KB）・seo-editorial.css は全ページ共通で、描画前に全部読み込む必要がある。
@@ -688,6 +899,7 @@ def process_tree(tree: Path) -> dict[str, int]:
             if tree == PUBLIC:
                 externalize_app_scripts(p)
     stats["terms"] = differentiate_term_pages(tree)
+    stats["q_links"], stats["q_topic"] = enhance_question_pages(tree)
     canon = canonical_paths(tree)
     for p in iter_html(tree):
         t = p.read_text(encoding="utf-8")
@@ -704,12 +916,13 @@ def process_tree(tree: Path) -> dict[str, int]:
 def apply_all() -> None:
     (ROOT / "404.html").write_text(PAGE_404, encoding="utf-8")
     today = _dt.datetime.now(JST).date().isoformat()
-    total, changed = update_sitemap_lastmod(today)
-    print(f"  サイトマップの lastmod: {total} URL（本文が変わったページ {changed} 件を {today} に更新）")
     for tree in (ROOT, PUBLIC):
         if not tree.is_dir():
             continue
         if tree == PUBLIC:
+            # lastmod は、この後処理を終えたリポジトリ直下のページの本文で判定する（後処理の変更も更新として数える）
+            total, changed = update_sitemap_lastmod(today)
+            print(f"  サイトマップの lastmod: {total} URL（本文が変わったページ {changed} 件を {today} に更新）")
             for name in ("404.html", "sitemap.xml"):
                 (PUBLIC / name).write_bytes((ROOT / name).read_bytes())
             (PUBLIC / "fp2").mkdir(exist_ok=True)
@@ -717,7 +930,10 @@ def apply_all() -> None:
                 (PUBLIC / "fp2" / "sitemap.xml").write_bytes((ROOT / "fp2" / "sitemap.xml").read_bytes())
         s = process_tree(tree)
         label = "public_site" if tree == PUBLIC else "リポジトリ直下"
-        print(f"  {label}: アプリ {s['spa']} 件・用語 {s['terms']} ページ・フォント {s['fonts']} ページ・内部リンク {s['links']} 箇所を処理")
+        print(
+            f"  {label}: アプリ {s['spa']} 件・用語 {s['terms']} ページ・問題（用語リンク {s['q_links']}／論点名 {s['q_topic']}）"
+            f"・フォント {s['fonts']} ページ・内部リンク {s['links']} 箇所を処理"
+        )
         if tree == PUBLIC:
             sizes = split_css_by_group(tree)
             print("  ページ種類別の CSS: " + "、".join(f"{k} {v // 1024}KB" for k, v in sizes.items()))
@@ -784,6 +1000,9 @@ def check() -> list[str]:
             same_title += 1
     if same_title:
         errors.append(f"級を含まない用語ページの title が {same_title} 件あります（FP2級の同じ用語と重複）")
+    sample = tree / "q/past/y2025/q01/index.html"
+    if sample.is_file() and Q_TERMS_MARK not in sample.read_text(encoding="utf-8"):
+        errors.append("q/past/y2025/q01: 「この問題に出てくる用語」がありません")
     if blocking:
         errors.append(f"描画を止める Google Fonts の読み込みが {blocking} ページに残っています")
     if noncanon:
