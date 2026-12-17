@@ -280,6 +280,15 @@ def main() -> int:
         tail = "\n".join(l for l in r_law.stdout.splitlines() if l.startswith("NG"))[:2000]
         errors.append("法改正: 改正前の値が現行の値として残っています（tools/check_law_parameters.py）:\n" + tail)
 
+    # 試験制度・資格についての誤った表現が、生成済みの記事ページ（共通の注記を含む）に出ていないか
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+    from tools.fact_patterns import scan_html_files
+
+    article_pages = sorted((ROOT / "articles").glob("*/index.html")) + sorted((ROOT / "fp2" / "articles").glob("*/index.html"))
+    for page, hit, why in scan_html_files(article_pages)[:20]:
+        errors.append(f"{page.relative_to(ROOT)}: 誤った表現「{hit}」が表示されています。正しくは：{why}（tools/fact_patterns.py）")
+
     # data/noindex_terms.txt の用語ページが noindex になり、サイトマップから外れているか（patch 08）
     nl_path = ROOT / "data" / "noindex_terms.txt"
     if nl_path.is_file():

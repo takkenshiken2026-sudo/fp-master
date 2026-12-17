@@ -603,6 +603,14 @@ class Validator:
                     else:
                         self.warn(path, idx, f"[{issue.column}] {issue.message}")
 
+    def validate_fact_patterns(self) -> None:
+        """試験制度・資格についての誤った表現（tools/fact_patterns.py）が残っていないか。FP3級・FP2級の両方の CSV を見る。"""
+        from tools.fact_patterns import scan_csv_files
+
+        dirs = sorted({DATA_DIR, REPO_ROOT / "data", REPO_ROOT / "fp2" / "data"})
+        for path, line, col, hit, why in scan_csv_files(dirs):
+            self.error(path, line, f"[{col}] 誤った表現「{hit}」があります。正しくは：{why}（tools/fact_patterns.py）")
+
     def run(self, *, scope: str = "all", summary: bool = False, only_slugs: frozenset[str] | None = None) -> int:
         if only_slugs is not None:
             self.only_slugs = only_slugs
@@ -616,6 +624,8 @@ class Validator:
             self.validate_guide_articles()
         if scope in ("all", "hub"):
             self.validate_knowledge_hub()
+        if scope in ("all", "guide", "hub", "glossary"):
+            self.validate_fact_patterns()
 
         for issue in self.issues:
             print(issue.format(), file=sys.stderr if issue.level == "ERROR" else sys.stdout)
