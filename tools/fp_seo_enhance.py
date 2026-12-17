@@ -1,0 +1,792 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+FPマスター固有の SEO・表示速度の仕上げ。tools/fp_site_build.py から呼ばれる。
+
+テンプレ（exam-site-shell）の共通ファイルに手を入れると同期で消えるため、
+生成物に対する後処理としてここにまとめる（何度実行しても結果は同じ）。
+
+  1. アプリ（index.html・fp2/index.html）の問題データ（約1.3MB）を、描画を止めずに読み込む
+     - 旧: <body> の途中で3つのデータ JS を同期読み込み → ダウンロードが終わるまで画面が出ない
+     - 新: 並列・非同期で読み込み、読み終えたらアプリ本体のスクリプトを元の順番どおりに実行する
+  2. Google Fonts の CSS を描画を止めない読み込みにする（全ページ）
+  3. 内部リンクを、リンク先ページの正規 URL（canonical）の形にそろえる
+     例: articles/xxx/index.html → articles/xxx/、index.html → ./（正規 URL が / のトップ）
+  4. 404.html（存在しない URL で表示するページ）を置く
+  5. サイトマップの lastmod を「本文が変わった日」にする
+     ビルドのたびにファイルの更新日時が新しくなり、全 URL の lastmod がビルド日になっていた。
+     本文（<main>）・title・description のハッシュを data/sitemap_lastmod.json に記録し、
+     変わったページだけ日付を更新する。
+
+  python3 tools/fp_seo_enhance.py            # 生成物（リポジトリ直下と public_site/）に適用
+  python3 tools/fp_seo_enhance.py --check    # 適用済みか検査（未適用なら終了コード 1）
+"""
+
+from __future__ import annotations
+
+import argparse
+import datetime as _dt
+import hashlib
+import json
+import posixpath
+import re
+import subprocess
+import sys
+from pathlib import Path
+from urllib.parse import urlsplit
+
+ROOT = Path(__file__).resolve().parents[1]
+PUBLIC = ROOT / "public_site"
+LASTMOD_JSON = ROOT / "data" / "sitemap_lastmod.json"
+JST = _dt.timezone(_dt.timedelta(hours=9))
+
+# サイト（FP3級＝直下、FP2級＝fp2/）ごとの SPA
+SPA_FILES = ("index.html", "fp2/index.html")
+DATA_SCRIPTS = (
+    "exam-site-data-practice.js",
+    "exam-site-data-past.js",
+    "exam-site-data-ichimondou.js",
+)
+DEFERRED_TYPE = "text/x-app-deferred"
+LOADER_MARKER = "<!-- FP_ASYNC_DATA_LOADER -->"
+
+# 生成物のうち処理対象の HTML（data/・tools/・docs/ などの作業用フォルダは除く）
+HTML_DIRS = ("articles", "q", "terms", "fp2")
+HTML_TOP_FILES = ("index.html", "about.html", "privacy.html", "contact.html", "related-sites.html", "404.html")
+SKIP_PARTS = {"data", "docs", "tools", "sites", "reports", ".git", ".github", ".cursor", "public_site", "node_modules"}
+
+
+# ---------------------------------------------------------------------------
+# 1. アプリの問題データを非同期で読み込む
+# ---------------------------------------------------------------------------
+
+_DATA_TAGS_RE = re.compile(
+    r'<script src="exam-site-data-practice\.js"></script>\s*'
+    r'<script src="exam-site-data-past\.js"></script>\s*'
+    r'<script src="exam-site-data-ichimondou\.js"></script>\s*'
+    r"<script>"
+)
+
+# アプリ本体の初期画面を開く処理。旧来は DOMContentLoaded を待っていたが、
+# 非同期化後はデータ読み込み後に本体を実行するため、全スクリプト実行後の合図を待つ。
+_BOOT_OLD = (
+    "  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', openInitialPage);\n"
+    "  else openInitialPage();"
+)
+_BOOT_NEW = (
+    "  if(window.__appScriptsPending) document.addEventListener('app:scripts-ready', openInitialPage, {once:true});\n"
+    "  else if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', openInitialPage);\n"
+    "  else openInitialPage();"
+)
+
+
+def _loader_script() -> str:
+    srcs = ",".join(f"'{s}'" for s in DATA_SCRIPTS)
+    return f"""{LOADER_MARKER}
+<script>
+/* 問題データ（約1.3MB）を描画を止めずに並列で読み込み、読み終えてから
+   アプリ本体（type="{DEFERRED_TYPE}" のスクリプト）を元の順番どおりに実行する。 */
+(function(){{
+  window.__appScriptsPending=true;
+  var srcs=[{srcs}], left=srcs.length;
+  function runApp(){{
+    var list=document.querySelectorAll('script[type="{DEFERRED_TYPE}"]');
+    for(var i=0;i<list.length;i++){{
+      var o=list[i], n=document.createElement('script');
+      n.text=o.text;
+      o.parentNode.replaceChild(n,o);
+    }}
+    window.__appScriptsPending=false;
+    document.dispatchEvent(new Event('app:scripts-ready'));
+  }}
+  function done(){{
+    if(--left>0) return;
+    if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', runApp);
+    else runApp();
+  }}
+  srcs.forEach(function(src){{
+    var s=document.createElement('script');
+    s.src=src; s.async=false; s.onload=done; s.onerror=done;
+    document.head.appendChild(s);
+  }});
+}})();
+</script>
+"""
+
+
+def apply_async_data(text: str) -> str:
+    """SPA の index.html を非同期読み込みの形にする（適用済みならそのまま返す）。"""
+    if LOADER_MARKER in text:
+        return text
+    if not _DATA_TAGS_RE.search(text):
+        raise SystemExit("fp_seo_enhance: index.html のデータ読み込み（3つの <script src>）が見つかりません")
+    if _BOOT_OLD not in text:
+        raise SystemExit("fp_seo_enhance: index.html の初期画面を開く処理（openInitialPage）が見つかりません")
+    # データ JS ＋ 直後のアプリ本体 → ローダー ＋ 遅延実行するアプリ本体
+    text = _DATA_TAGS_RE.sub(lambda _m: _loader_script() + f'<script type="{DEFERRED_TYPE}">', text, count=1)
+    text = text.replace(_BOOT_OLD, _BOOT_NEW, 1)
+    # アプリ本体より後ろにある素の <script>（ツールチップ・SRS など）も同じ順番で遅延実行する
+    head, sep, tail = text.partition(f'<script type="{DEFERRED_TYPE}">')
+    ga = tail.find("<script>window.__GA4_MEASUREMENT_ID__")
+    if ga < 0:
+        raise SystemExit("fp_seo_enhance: index.html の GA4 設定スクリプトが見つかりません")
+    tail = tail[:ga].replace("<script>\n", f'<script type="{DEFERRED_TYPE}">\n') + tail[ga:]
+    return head + sep + tail
+
+
+_SPA_DUP_CRUMB_RE = re.compile(
+    r'<li class="breadcrumb-item"><a href="/" title="FP[23]級マスター">FP[23]級マスター</a></li>\s*'
+    r'(<li class="breadcrumb-item"><a href=")[^"]*(" onclick="event\.preventDefault\(\);gotoPage\(\'quiz-start\'\)" title=")[^"]*(">)[^<]*(</a></li>)'
+)
+_SPA_TOP_CRUMB_RE = re.compile(
+    r'(<li class="breadcrumb-item"><a href=")[^"]*(" onclick="event\.preventDefault\(\);gotoPage\(\'quiz-start\'\)" title=")[^"]*(">)[^<]*(</a></li>)'
+)
+
+
+def fix_spa_markup(text: str, home: str) -> str:
+    """アプリ画面のパンくずと、href のないリンクを直す。
+
+    - パンくずの先頭に、行き先が同じ「FP3級マスター」と「トップ」が2つ並んでいた。
+      FP2級では両方とも FP3級のトップ（/）を指していた。1つにまとめ、行き先をその級のトップにする。
+    - 「パスワードを忘れた方はこちら」が href のない <a> で、クロールできないリンクと判定されていた。
+    """
+    text = _SPA_DUP_CRUMB_RE.sub(lambda m: f"{m.group(1)}{home}{m.group(2)}トップ{m.group(3)}トップ{m.group(4)}", text)
+    text = _SPA_TOP_CRUMB_RE.sub(lambda m: f"{m.group(1)}{home}{m.group(2)}トップ{m.group(3)}トップ{m.group(4)}", text)
+    text = text.replace(
+        '<a onclick="sendPasswordReset()">',
+        '<a href="#" role="button" onclick="sendPasswordReset();return false;">',
+    )
+    return text
+
+
+def is_async_data_applied(text: str) -> bool:
+    return (
+        (LOADER_MARKER in text or APP_LOADER_MARKER in text)
+        and (_BOOT_NEW in text or APP_LOADER_MARKER in text)
+        and not re.search(r'<script src="exam-site-data-[a-z]+\.js"></script>', text)
+    )
+
+
+APP_LOADER_MARKER = "<!-- FP_ASYNC_APP_LOADER -->"
+_DEFERRED_BLOCK_RE = re.compile(rf'<script type="{DEFERRED_TYPE}">(.*?)</script>\n?', re.S)
+_OLD_LOADER_RE = re.compile(re.escape(LOADER_MARKER) + r"\n<script>.*?</script>\n", re.S)
+
+
+def _app_loader_script(app_srcs: list[str]) -> str:
+    srcs = ",".join(f"'{s}'" for s in [*DATA_SCRIPTS, *app_srcs])
+    return f"""{APP_LOADER_MARKER}
+<script>
+/* 問題データとアプリ本体を、描画を止めずに並列でダウンロードし、書かれた順番どおりに実行する。
+   （ページの HTML をすべて読み終えた位置に置くため、アプリ本体の実行時には画面の要素がそろっている） */
+(function(){{
+  window.__appScriptsPending=true;
+  var srcs=[{srcs}], left=srcs.length;
+  function done(){{
+    if(--left>0) return;
+    window.__appScriptsPending=false;
+    document.dispatchEvent(new Event('app:scripts-ready'));
+  }}
+  srcs.forEach(function(src){{
+    var s=document.createElement('script');
+    s.src=src; s.async=false; s.onload=done; s.onerror=done;
+    document.body.appendChild(s);
+  }});
+}})();
+</script>
+"""
+
+
+def externalize_app_scripts(index_path: Path) -> bool:
+    """公開用の index.html だけで、アプリ本体（遅延実行のスクリプト）を外部ファイル app-N.js に切り出す。
+
+    HTML が約420KBあり、そのうち約250KBがアプリ本体の JS で、最初の表示に必要な HTML の
+    ダウンロードを遅らせていた。外部ファイルにするとブラウザにキャッシュもされる。
+    開発用の index.html（リポジトリ直下）は編集しやすいようにインラインのまま残す。
+    """
+    text = index_path.read_text(encoding="utf-8")
+    if APP_LOADER_MARKER in text:
+        return False
+    blocks = _DEFERRED_BLOCK_RE.findall(text)
+    if not blocks or not _OLD_LOADER_RE.search(text):
+        raise SystemExit(f"fp_seo_enhance: {index_path} にアプリ本体の遅延実行スクリプトがありません")
+    app_srcs: list[str] = []
+    for i, body in enumerate(blocks, start=1):
+        name = f"app-{i}.js"
+        (index_path.parent / name).write_text(body.strip("\n") + "\n", encoding="utf-8")
+        ver = hashlib.sha1(body.encode("utf-8")).hexdigest()[:10]
+        app_srcs.append(f"{name}?v={ver}")
+    text = _OLD_LOADER_RE.sub("", text, count=1)
+    text = _DEFERRED_BLOCK_RE.sub("", text)
+    ga = text.find("<script>window.__GA4_MEASUREMENT_ID__")
+    if ga < 0:
+        raise SystemExit("fp_seo_enhance: index.html の GA4 設定スクリプトが見つかりません")
+    text = text[:ga] + _app_loader_script(app_srcs) + text[ga:]
+    index_path.write_text(text, encoding="utf-8")
+    return True
+
+
+# ---------------------------------------------------------------------------
+# 2. Google Fonts を描画を止めずに読み込む
+# ---------------------------------------------------------------------------
+
+_FONT_LINK_RE = re.compile(
+    r'<link href="(https://fonts\.googleapis\.com/css2\?[^"]+)" rel="stylesheet">'
+)
+_PRECONNECT = (
+    '<link rel="preconnect" href="https://fonts.googleapis.com">\n'
+    '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n'
+)
+
+
+def apply_nonblocking_fonts(text: str) -> str:
+    has_preconnect = 'rel="preconnect" href="https://fonts.gstatic.com"' in text
+
+    def repl(m: re.Match[str]) -> str:
+        nonlocal has_preconnect
+        href = m.group(1)
+        pre = "" if has_preconnect else _PRECONNECT
+        has_preconnect = True
+        return (
+            pre
+            + f'<link rel="stylesheet" href="{href}" media="print" onload="this.media=\'all\'">\n'
+            + f'<noscript><link rel="stylesheet" href="{href}"></noscript>'
+        )
+
+    return _FONT_LINK_RE.sub(repl, text)
+
+
+# ---------------------------------------------------------------------------
+# 3. 内部リンクを正規 URL の形にそろえる
+# ---------------------------------------------------------------------------
+
+_CANON_RE = re.compile(r'<link rel="canonical" href="([^"]+)"')
+_HREF_RE = re.compile(r'(<a\b[^>]*?\bhref=")([^"]*)(")')
+
+
+def _site_origin() -> str:
+    cfg = json.loads((ROOT / "site-config.json").read_text(encoding="utf-8"))
+    return str(cfg.get("siteOrigin") or "").rstrip("/")
+
+
+def iter_html(tree: Path):
+    for name in HTML_TOP_FILES:
+        p = tree / name
+        if p.is_file():
+            yield p
+    for d in HTML_DIRS:
+        base = tree / d
+        if not base.is_dir():
+            continue
+        for p in base.rglob("*.html"):
+            rel = p.relative_to(tree).parts
+            if any(part in SKIP_PARTS for part in rel):
+                continue
+            yield p
+
+
+def canonical_paths(tree: Path) -> dict[str, str]:
+    """サイト内パス（例: articles/x/index.html）→ 正規 URL のパス（例: /articles/x/）。"""
+    origin = _site_origin()
+    out: dict[str, str] = {}
+    for p in iter_html(tree):
+        head = p.read_text(encoding="utf-8", errors="replace")[:8000]
+        m = _CANON_RE.search(head)
+        if not m or not m.group(1).startswith(origin + "/"):
+            continue
+        out[p.relative_to(tree).as_posix()] = m.group(1)[len(origin):]
+    return out
+
+
+def canonicalize_links(text: str, page_rel: str, canon: dict[str, str]) -> tuple[str, int]:
+    """リンク先の正規 URL が「…/」（ディレクトリ形）なのに「…/index.html」へリンクしている箇所を直す。"""
+    page_dir = posixpath.dirname(page_rel)
+    changed = 0
+
+    def repl(m: re.Match[str]) -> str:
+        nonlocal changed
+        href = m.group(2)
+        if not href or href.startswith(("#", "mailto:", "tel:", "javascript:", "//")) or "://" in href:
+            return m.group(0)
+        parts = urlsplit(href)
+        path = parts.path
+        if not path.endswith("index.html"):
+            return m.group(0)
+        if path.startswith("/"):
+            target = posixpath.normpath(path.lstrip("/"))
+        else:
+            target = posixpath.normpath(posixpath.join(page_dir, path))
+        canon_path = canon.get(target)
+        if not canon_path or not canon_path.endswith("/"):
+            return m.group(0)
+        new_path = path[: -len("index.html")] or "./"
+        new_href = new_path + (f"?{parts.query}" if parts.query else "") + (f"#{parts.fragment}" if parts.fragment else "")
+        changed += 1
+        return m.group(1) + new_href + m.group(3)
+
+    return _HREF_RE.sub(repl, text), changed
+
+
+# ---------------------------------------------------------------------------
+# 4. 404 ページ
+# ---------------------------------------------------------------------------
+
+PAGE_404 = """<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ページが見つかりません｜FPマスター</title>
+<meta name="robots" content="noindex, follow">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<meta name="theme-color" content="#0d5c4a">
+<style>
+body{margin:0;font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",Meiryo,sans-serif;background:#f0f0f1;color:#111;line-height:1.8}
+header{background:#0d5c4a;color:#fff;padding:14px 20px;font-weight:700}
+header a{color:#fff;text-decoration:none}
+main{max-width:720px;margin:32px auto;background:#fff;border:1px solid rgba(0,0,0,.09);border-radius:10px;padding:28px 24px}
+h1{font-size:22px;margin:0 0 12px}
+h2{font-size:17px;margin:24px 0 8px}
+ul{padding-left:1.2em;margin:0}
+li{margin:6px 0}
+a{color:#0d5c4a}
+</style>
+</head>
+<body>
+<header><a href="/">FPマスター</a></header>
+<main>
+<h1>お探しのページが見つかりません</h1>
+<p>URL が変わったか、ページが削除された可能性があります。下のリンクから目的のページを探してください。</p>
+<h2>FP3級</h2>
+<ul>
+<li><a href="/">FP3級マスター（トップ・アプリで演習）</a></li>
+<li><a href="/q/index.html">FP3級 過去問一覧</a></li>
+<li><a href="/q/practice/">FP3級 実践演習一覧</a></li>
+<li><a href="/terms/index.html">FP3級 用語解説</a></li>
+<li><a href="/articles/">FP3級 試験ガイド</a></li>
+</ul>
+<h2>FP2級</h2>
+<ul>
+<li><a href="/fp2/">FP2級マスター（トップ・アプリで演習）</a></li>
+<li><a href="/fp2/q/index.html">FP2級 過去問一覧</a></li>
+<li><a href="/fp2/terms/index.html">FP2級 用語解説</a></li>
+<li><a href="/fp2/articles/">FP2級 試験ガイド</a></li>
+</ul>
+</main>
+</body>
+</html>
+"""
+
+
+def _link_targets_404() -> list[str]:
+    return re.findall(r'href="(/[^"]*)"', PAGE_404)
+
+
+# ---------------------------------------------------------------------------
+# 5. サイトマップの lastmod
+# ---------------------------------------------------------------------------
+
+_MAIN_RE = re.compile(r"<main\b.*?</main>", re.S | re.I)
+_TITLE_RE = re.compile(r"<title>(.*?)</title>", re.S)
+_DESC_RE = re.compile(r'<meta name="description" content="([^"]*)"')
+_LOC_BLOCK_RE = re.compile(r"(<url>\s*<loc>)([^<]+)(</loc>\s*<lastmod>)([^<]+)(</lastmod>)")
+_TAG_RE = re.compile(r"<[^>]+>")
+_WS_RE = re.compile(r"\s+")
+
+
+def content_hash(html_text: str) -> str:
+    """本文（<main> のテキスト）・title・description のハッシュ。ナビやフッターの変更では変わらない。"""
+    m = _MAIN_RE.search(html_text)
+    body = m.group(0) if m else html_text
+    body = _WS_RE.sub(" ", _TAG_RE.sub(" ", re.sub(r"<script\b.*?</script>", " ", body, flags=re.S)))
+    t = _TITLE_RE.search(html_text)
+    d = _DESC_RE.search(html_text)
+    blob = "\n".join([(t.group(1) if t else ""), (d.group(1) if d else ""), body.strip()])
+    return hashlib.sha1(blob.encode("utf-8")).hexdigest()[:16]
+
+
+def loc_to_file(loc: str, origin: str) -> Path | None:
+    if not loc.startswith(origin + "/"):
+        return None
+    rel = loc[len(origin) + 1 :]
+    if rel == "" or rel.endswith("/"):
+        rel += "index.html"
+    p = ROOT / rel
+    return p if p.is_file() else None
+
+
+def git_last_dates() -> dict[str, str]:
+    """各ファイルの最終コミット日（YYYY-MM-DD）。lastmod 記録の初期値に使う。"""
+    try:
+        out = subprocess.run(
+            ["git", "log", "--format=@%cs", "--name-only", "--", "q", "articles", "terms", "fp2", "*.html"],
+            cwd=ROOT, capture_output=True, text=True, check=True,
+        ).stdout
+    except (subprocess.CalledProcessError, FileNotFoundError):
+        return {}
+    dates: dict[str, str] = {}
+    cur = ""
+    for line in out.splitlines():
+        if line.startswith("@"):
+            cur = line[1:]
+        elif line and line not in dates:
+            dates[line] = cur
+    return dates
+
+
+def update_sitemap_lastmod(today: str) -> tuple[int, int]:
+    origin = _site_origin()
+    store: dict[str, dict[str, str]] = {}
+    if LASTMOD_JSON.is_file():
+        store = json.loads(LASTMOD_JSON.read_text(encoding="utf-8"))
+    seed = None if store else git_last_dates()
+    changed_pages = 0
+    total = 0
+    for sm in (ROOT / "sitemap.xml", ROOT / "fp2" / "sitemap.xml"):
+        if not sm.is_file():
+            continue
+        text = sm.read_text(encoding="utf-8")
+
+        def repl(m: re.Match[str]) -> str:
+            nonlocal changed_pages, total
+            loc = m.group(2).strip()
+            f = loc_to_file(loc, origin)
+            if f is None:
+                return m.group(0)
+            total += 1
+            h = content_hash(f.read_text(encoding="utf-8", errors="replace"))
+            rec = store.get(loc)
+            if rec and rec.get("hash") == h:
+                date = rec["lastmod"]
+            else:
+                if rec is None and seed is not None:
+                    date = seed.get(f.relative_to(ROOT).as_posix()) or m.group(4)
+                else:
+                    date = today
+                    changed_pages += 1
+                store[loc] = {"hash": h, "lastmod": date}
+            return m.group(1) + m.group(2) + m.group(3) + date + m.group(5)
+
+        new = _LOC_BLOCK_RE.sub(repl, text)
+        if new != text:
+            sm.write_text(new, encoding="utf-8")
+    LASTMOD_JSON.write_text(
+        json.dumps(dict(sorted(store.items())), ensure_ascii=False, indent=0) + "\n", encoding="utf-8"
+    )
+    return total, changed_pages
+
+
+# ---------------------------------------------------------------------------
+# 7. FP3級・FP2級の同じ用語のページを区別する
+# ---------------------------------------------------------------------------
+# 同じ用語のページが FP3級（/terms/）と FP2級（/fp2/terms/）に1つずつあり（約110組）、
+# 本文の半分以上が共通、title は末尾のサイト名以外が同じだった。検索エンジンからは重複に見え、
+# 互いに順位を奪い合う。title・H1 に級を入れて検索意図（「〇〇 FP2級」など）を分け、
+# もう一方の級のページへの相互リンクを置いて関係を明示する。
+
+_TERM_TITLE_RE = re.compile(r"<title>(.+?)とは？意味・根拠・試験ポイント｜(FP[23]級)マスター</title>")
+GRADE_CROSS_MARK = 'class="related-box term-grade-cross"'
+
+
+def _is_noindex(text: str) -> bool:
+    return bool(re.search(r'<meta name="robots" content="[^"]*noindex', text[:6000]))
+
+
+def differentiate_term_pages(tree: Path) -> int:
+    changed = 0
+    for site, other, other_prefix in (("terms", "fp2/terms", "/fp2/terms/"), ("fp2/terms", "terms", "/terms/")):
+        d = tree / site
+        if not d.is_dir():
+            continue
+        for p in sorted(d.glob("g-*.html")):
+            text = p.read_text(encoding="utf-8")
+            new = text
+            m = _TERM_TITLE_RE.search(new)
+            if m:
+                term, grade = m.group(1), m.group(2)
+                old_title = f"{term}とは？意味・根拠・試験ポイント｜{grade}マスター"
+                new_title = f"{term}とは？{grade}の試験ポイントと意味・根拠｜{grade}マスター"
+                new = new.replace(old_title, new_title)
+                new = new.replace(
+                    f"{term}とは？意味・根拠・試験ポイントを整理</h1>",
+                    f"{term}とは？{grade}の試験ポイントと意味・根拠を整理</h1>",
+                )
+            mt = re.search(r"<title>(.+?)とは？(FP[23]級)の試験ポイント", new)
+            q = tree / other / p.name
+            if mt and GRADE_CROSS_MARK not in new and q.is_file() and not _is_noindex(new):
+                qt = q.read_text(encoding="utf-8")
+                if not _is_noindex(qt) and re.search(rf"<title>{re.escape(mt.group(1))}とは", qt):
+                    other_grade = "FP2級" if mt.group(2) == "FP3級" else "FP3級"
+                    box = (
+                        f'<div {GRADE_CROSS_MARK} aria-labelledby="term-grade-cross-title">'
+                        f'<div id="term-grade-cross-title" class="related-box-title">{other_grade}での解説</div>'
+                        f'<p>{other_grade}の試験で問われる範囲・数値は、{other_grade}向けのページで整理しています。</p>'
+                        f'<div class="related-links term-related-links"><a class="related-link" href="{other_prefix}{p.name}">'
+                        f"{html_escape(mt.group(1))}（{other_grade}）</a></div></div>\n"
+                    )
+                    anchor_box = '<div class="related-box" aria-labelledby="term-related-title">'
+                    if anchor_box in new:
+                        new = new.replace(anchor_box, box + anchor_box, 1)
+            if new != text:
+                p.write_text(new, encoding="utf-8")
+                changed += 1
+    return changed
+
+
+def html_escape(s: str) -> str:
+    return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
+
+
+# ---------------------------------------------------------------------------
+# 6. 共通 CSS をページの種類ごとに軽くする（公開用だけ）
+# ---------------------------------------------------------------------------
+# site-pages.css（約150KB）・seo-editorial.css は全ページ共通で、描画前に全部読み込む必要がある。
+# ページの種類（問題・用語・記事・その他）ごとに、その種類のページと JS のどこにも出てこない
+# クラス名・ID を使うルールだけを除いた版を作る。判定は保守的（どこかに文字列があれば残す）。
+
+PURGE_CSS = ("site-pages.css", "seo-editorial.css")
+_CSS_COMMENT_RE = re.compile(r"/\*.*?\*/", re.S)
+_WORD_RE = re.compile(r"[A-Za-z0-9_-]+")
+_SEL_TOKEN_RE = re.compile(r"[.#]([A-Za-z_][A-Za-z0-9_-]*)")
+_PSEUDO_FN_RE = re.compile(r":(?:not|is|where)\((?:[^()]|\([^()]*\))*\)")
+
+
+def _page_group(rel: str) -> str | None:
+    parts = rel.split("/")
+    if parts[0] == "fp2":
+        parts = parts[1:]
+    if len(parts) == 1:
+        return "static"
+    return parts[0] if parts[0] in ("q", "terms", "articles") else None
+
+
+def _split_css(css: str) -> list[tuple[str, str]]:
+    """トップレベルの（前置き, 中身）の並び。@media は中身をそのまま返す。"""
+    out: list[tuple[str, str]] = []
+    i, n = 0, len(css)
+    while i < n:
+        j = css.find("{", i)
+        if j < 0:
+            break
+        prelude = css[i:j].strip()
+        depth, k, quote = 1, j + 1, ""
+        while k < n and depth:
+            c = css[k]
+            if quote:
+                if c == quote and css[k - 1] != "\\":
+                    quote = ""
+            elif c in "\"'":
+                quote = c
+            elif c == "{":
+                depth += 1
+            elif c == "}":
+                depth -= 1
+            k += 1
+        out.append((prelude, css[j + 1 : k - 1]))
+        i = k
+    return out
+
+
+def _selector_used(sel: str, words: set[str]) -> bool:
+    core = _PSEUDO_FN_RE.sub("", sel)
+    return all(tok in words for tok in _SEL_TOKEN_RE.findall(core))
+
+
+def purge_css(css: str, words: set[str]) -> str:
+    css = _CSS_COMMENT_RE.sub("", css)
+    parts: list[str] = []
+    for prelude, body in _split_css(css):
+        if prelude.startswith("@media") or prelude.startswith("@supports"):
+            inner = purge_css(body, words)
+            if inner.strip():
+                parts.append(f"{prelude}{{{inner}}}")
+        elif prelude.startswith("@"):
+            parts.append(f"{prelude}{{{body}}}")
+        else:
+            sels = [x.strip() for x in prelude.split(",")]
+            kept = [x for x in sels if _selector_used(x, words)]
+            if kept:
+                parts.append(f"{','.join(kept)}{{{body.strip()}}}")
+    return "\n".join(parts)
+
+
+_CSS_HREF_RE = re.compile(r'href="([^"]*?)(site-pages|seo-editorial)\.css(?:\?[^"]*)?"')
+
+
+def split_css_by_group(tree: Path) -> dict[str, int]:
+    """公開用フォルダで、ページの種類ごとに軽くした CSS を作り、各ページの読み込みを差し替える。"""
+    stats: dict[str, int] = {}
+    js_words: dict[str, set[str]] = {}
+    for site in ("", "fp2"):
+        sdir = tree / site if site else tree
+        words: set[str] = set()
+        for js in sdir.glob("*.js"):
+            if js.name.startswith("exam-site-data-"):
+                continue
+            words |= set(_WORD_RE.findall(js.read_text(encoding="utf-8", errors="replace")))
+        js_words[site] = words
+    pages: dict[tuple[str, str], list[Path]] = {}
+    for p in iter_html(tree):
+        rel = p.relative_to(tree).as_posix()
+        g = _page_group(rel)
+        if g is None:
+            continue
+        site = "fp2" if rel.startswith("fp2/") else ""
+        pages.setdefault((site, g), []).append(p)
+    for (site, g), plist in sorted(pages.items()):
+        sdir = tree / site if site else tree
+        words = set(js_words[site])
+        texts = {p: p.read_text(encoding="utf-8") for p in plist}
+        for t in texts.values():
+            words |= set(_WORD_RE.findall(t))
+        for name in PURGE_CSS:
+            src = sdir / name
+            if not src.is_file():
+                continue
+            out = purge_css(src.read_text(encoding="utf-8"), words) + "\n"
+            ver = hashlib.sha1(out.encode("utf-8")).hexdigest()[:10]
+            out_name = name.replace(".css", f"-{g}.css")
+            (sdir / out_name).write_text(out, encoding="utf-8")
+            stats[f"{site or 'fp3'}/{out_name}"] = len(out.encode("utf-8"))
+            base = name[: -len(".css")]
+            for p in plist:
+                texts[p] = re.sub(
+                    rf'href="([^"]*?){re.escape(base)}(?:-{g})?\.css(?:\?[^"]*)?"',
+                    lambda m: f'href="{m.group(1)}{base}-{g}.css?v={ver}"',
+                    texts[p],
+                )
+        for p, t in texts.items():
+            p.write_text(t, encoding="utf-8")
+    return stats
+
+
+# ---------------------------------------------------------------------------
+
+
+def process_tree(tree: Path) -> dict[str, int]:
+    stats = {"fonts": 0, "links": 0, "spa": 0}
+    for spa in SPA_FILES:
+        p = tree / spa
+        if p.is_file():
+            t = p.read_text(encoding="utf-8")
+            n = t if APP_LOADER_MARKER in t else apply_async_data(t)
+            n = fix_spa_markup(n, "/fp2/" if spa.startswith("fp2/") else "/")
+            if n != t:
+                p.write_text(n, encoding="utf-8")
+                stats["spa"] += 1
+            if tree == PUBLIC:
+                externalize_app_scripts(p)
+    stats["terms"] = differentiate_term_pages(tree)
+    canon = canonical_paths(tree)
+    for p in iter_html(tree):
+        t = p.read_text(encoding="utf-8")
+        n = apply_nonblocking_fonts(t)
+        if n != t:
+            stats["fonts"] += 1
+        n, k = canonicalize_links(n, p.relative_to(tree).as_posix(), canon)
+        stats["links"] += k
+        if n != t:
+            p.write_text(n, encoding="utf-8")
+    return stats
+
+
+def apply_all() -> None:
+    (ROOT / "404.html").write_text(PAGE_404, encoding="utf-8")
+    today = _dt.datetime.now(JST).date().isoformat()
+    total, changed = update_sitemap_lastmod(today)
+    print(f"  サイトマップの lastmod: {total} URL（本文が変わったページ {changed} 件を {today} に更新）")
+    for tree in (ROOT, PUBLIC):
+        if not tree.is_dir():
+            continue
+        if tree == PUBLIC:
+            for name in ("404.html", "sitemap.xml"):
+                (PUBLIC / name).write_bytes((ROOT / name).read_bytes())
+            (PUBLIC / "fp2").mkdir(exist_ok=True)
+            if (ROOT / "fp2" / "sitemap.xml").is_file():
+                (PUBLIC / "fp2" / "sitemap.xml").write_bytes((ROOT / "fp2" / "sitemap.xml").read_bytes())
+        s = process_tree(tree)
+        label = "public_site" if tree == PUBLIC else "リポジトリ直下"
+        print(f"  {label}: アプリ {s['spa']} 件・用語 {s['terms']} ページ・フォント {s['fonts']} ページ・内部リンク {s['links']} 箇所を処理")
+        if tree == PUBLIC:
+            sizes = split_css_by_group(tree)
+            print("  ページ種類別の CSS: " + "、".join(f"{k} {v // 1024}KB" for k, v in sizes.items()))
+
+
+def check() -> list[str]:
+    errors: list[str] = []
+    tree = PUBLIC if PUBLIC.is_dir() else ROOT
+    for spa in SPA_FILES:
+        p = tree / spa
+        if not p.is_file():
+            continue
+        t = p.read_text(encoding="utf-8")
+        if _SPA_DUP_CRUMB_RE.search(t) or '<a onclick="sendPasswordReset()">' in t:
+            errors.append(f"{spa}: パンくずの重複または href のないリンクが残っています")
+        home = "/fp2/" if spa.startswith("fp2/") else "/"
+        if f'<a href="{home}" onclick="event.preventDefault();gotoPage(' not in t:
+            errors.append(f"{spa}: パンくずの「トップ」がその級のトップ（{home}）を指していません")
+        if not is_async_data_applied(t):
+            errors.append(f"{spa}: 問題データの非同期読み込みが適用されていません")
+        if tree == PUBLIC:
+            if APP_LOADER_MARKER not in t:
+                errors.append(f"public_site/{spa}: アプリ本体が外部ファイルに切り出されていません")
+            for name in re.findall(r"'(app-\d+\.js)\?v=", t):
+                if not (p.parent / name).is_file():
+                    errors.append(f"public_site/{spa}: {name} がありません")
+    if not (tree / "404.html").is_file():
+        errors.append("404.html がありません")
+    else:
+        for href in _link_targets_404():
+            path = href.lstrip("/")
+            f = tree / (path + "index.html" if (path == "" or path.endswith("/")) else path)
+            if not f.is_file():
+                errors.append(f"404.html のリンク切れ: {href}")
+    canon = canonical_paths(tree)
+    blocking = 0
+    noncanon = 0
+    for p in iter_html(tree):
+        t = p.read_text(encoding="utf-8")
+        if _FONT_LINK_RE.search(t):
+            blocking += 1
+        _, k = canonicalize_links(t, p.relative_to(tree).as_posix(), canon)
+        noncanon += k
+    if tree == PUBLIC:
+        whole = 0
+        for p in iter_html(tree):
+            rel = p.relative_to(tree).as_posix()
+            if _page_group(rel) and re.search(r'href="[^"]*(site-pages|seo-editorial)\.css', p.read_text(encoding="utf-8")[:12000]):
+                whole += 1
+        if whole:
+            errors.append(f"ページ種類別の CSS に差し替わっていないページが {whole} 件あります")
+    same_title = 0
+    for p in (tree / "terms").glob("g-*.html"):
+        if "とは？意味・根拠・試験ポイント｜" in p.read_text(encoding="utf-8")[:6000]:
+            same_title += 1
+    if same_title:
+        errors.append(f"級を含まない用語ページの title が {same_title} 件あります（FP2級の同じ用語と重複）")
+    if blocking:
+        errors.append(f"描画を止める Google Fonts の読み込みが {blocking} ページに残っています")
+    if noncanon:
+        errors.append(f"正規 URL でない内部リンク（…/index.html）が {noncanon} 箇所に残っています")
+    return errors
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[1])
+    ap.add_argument("--check", action="store_true", help="適用済みかどうかだけ検査する")
+    args = ap.parse_args()
+    if args.check:
+        errs = check()
+        for e in errs:
+            print("error:", e, file=sys.stderr)
+        if not errs:
+            print("SEO 仕上げの検査: OK")
+        return 1 if errs else 0
+    apply_all()
+    errs = check()
+    for e in errs:
+        print("error:", e, file=sys.stderr)
+    return 1 if errs else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

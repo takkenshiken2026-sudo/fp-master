@@ -168,6 +168,16 @@ def past_year_display(year: int, wareki: str = "") -> str:
     return f"{year}年"
 
 
+def short_exam_label() -> str:
+    """検索で使われる短い級名（例: FP3級マスター→FP3級）。各問ページの title・H1 の先頭に置く。"""
+    return brand_name().replace("マスター", "").strip() or exam_name()
+
+
+def compact_year_label(year_label: str) -> str:
+    """title 用に年度表示を短くする（例: 令和7年度（学科・三答択）→ 令和7年度 学科）。"""
+    return re.sub(r"（([^）・]+)(?:・[^）]*)?）", r" \1", year_label).strip()
+
+
 def question_h1(
     mode: str,
     *,
@@ -177,8 +187,13 @@ def question_h1(
     category: str = "",
     year_label: str = "",
 ) -> str:
-    """各問ページの H1（試験名＋モード＋識別子＋分野）。"""
-    ex = exam_name()
+    """各問ページの H1（級名＋モード＋識別子＋分野）。
+
+    以前は試験の正式名（「ファイナンシャル・プランナー試験（FP3級）」）を先頭に置いていたが、
+    検索結果で見える範囲（全角30字前後）がそれで埋まり、年度・問題番号・分野が切れていたため、
+    検索で使われる「FP3級 過去問」を先頭にする。正式名は本文・説明文・パンくずに残る。
+    """
+    ex = short_exam_label()
     label = MODE_LABEL[mode]
     if mode == "past":
         yl = (year_label or "").strip() or past_year_display(year)
@@ -197,11 +212,17 @@ def question_page_title(
     category: str = "",
     year_label: str = "",
 ) -> str:
-    """各問ページの <title>。"""
-    return (
-        f"{question_h1(mode, year=year, qno=qno, question_id=question_id, category=category, year_label=year_label)}"
-        f"｜{brand_name()}"
-    )
+    """各問ページの <title>（例: FP3級 過去問 令和7年度 学科 第1問（ライフプランニングと資金計画）解答・解説｜FP3級マスター）。"""
+    ex = short_exam_label()
+    label = MODE_LABEL[mode]
+    if mode == "past":
+        yl = compact_year_label((year_label or "").strip() or past_year_display(year))
+        head = f"{ex} {label} {yl} 第{qno}問（{category}）"
+    elif mode == "practice":
+        head = f"{ex} {label} 第{qno}問（{category}）"
+    else:
+        head = f"{ex} {label} {question_id}（{category}）"
+    return f"{head}解答・解説｜{brand_name()}"
 
 
 def question_meta_headline(
@@ -212,8 +233,8 @@ def question_meta_headline(
     question_id: str = "",
     year_label: str = "",
 ) -> str:
-    """各問 meta description の headline 用。"""
-    ex = exam_name()
+    """各問 meta description の headline 用（短い級名で始め、問題文の抜粋を多く見せる）。"""
+    ex = short_exam_label()
     label = MODE_LABEL[mode]
     if mode == "past":
         yl = (year_label or "").strip() or past_year_display(year)
