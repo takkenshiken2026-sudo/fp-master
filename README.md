@@ -61,6 +61,9 @@ python3 -m http.server 8765
 - 問題データ・静的 `q/`: [docs/question-static-pages.md](docs/question-static-pages.md)
 - Cursor: [.cursor/rules/](.cursor/rules/)
 - リンク切れ禁止（`validate_internal_links.py`）
+- 試験ガイド記事の正本は `data/guide_articles.csv`・`fp2/data/guide_articles.csv`（直接編集する）。2026年6月の一括書き換え用 `tools/fp_rewrite_batch*.py` は事実確認前の古い文章を含んでいたため 2026-12-17 に削除した
+- 試験制度の誤った表現は `tools/fact_patterns.py` に登録し、CSV検査と記事ページ・問題ページ・用語ページの検査で止める
+- 法改正で変わる数値は `data/law_parameters.py` と [docs/law-update-procedure.md](docs/law-update-procedure.md) で管理する
 - 運用者向け情報を公開ページに出さない
 - 試験ガイド一覧はラベルのみ色分け（カード本体は中立）
 
