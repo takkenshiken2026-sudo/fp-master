@@ -315,11 +315,29 @@ def glossary_links_for_tags(tags: list[str], lookup: dict[str, str]) -> list[dic
     return out
 
 
+def page_qlabel(page: dict, *, with_year: bool = False) -> str:
+    """一覧・リンク用の問題番号（site-config の pastQuestionNumbering で公式番号に読み替え）。"""
+    from tools.q_page_seo import past_question_label
+
+    return past_question_label(page["qno"], past_year_label(page), with_year=with_year)
+
+
+def page_sort_key(page: dict) -> tuple[int, int]:
+    from tools.q_page_seo import past_sort_key
+
+    return past_sort_key(page["qno"], past_year_label(page))
+
+
 def index_item_dict(page: dict) -> dict:
+    from tools.q_page_seo import past_official_number
+
     preview = stem_preview(page.get("stem_plain") or "")
     tags = page.get("tags") or []
+    official = past_official_number(page["qno"], past_year_label(page)) is not None
+    label = page_qlabel(page)
+    kind_order, n = page_sort_key(page)
     search_bits = [
-        f"第{page['qno']}問",
+        label,
         page["category"],
         str(page["year"]),
         page.get("wareki", ""),
@@ -329,7 +347,9 @@ def index_item_dict(page: dict) -> dict:
     return {
         "appId": page["app_id"],
         "year": page["year"],
-        "qno": page["qno"],
+        # 一覧の JS は qno で並べるため、公式番号の設定があるときは公式の順（学科→実技）の連番にする
+        "qno": kind_order * 100 + n if official else page["qno"],
+        "label": label,
         "category": page["category"],
         "wareki": page.get("wareki", ""),
         "href": page["href_rel"],
@@ -352,7 +372,7 @@ def _append_index_search_keywords(item: dict) -> dict:
 
 def build_index_table_row(page: dict) -> str:
     href = html.escape(page["href_rel"])
-    label = f"第{page['qno']}問"
+    label = page_qlabel(page)
     preview = stem_preview(page.get("stem_plain") or "")
     preview_cell = (
         html.escape(preview)
@@ -516,7 +536,7 @@ def parse_related_link_tokens(
                 if pg:
                     add(
                         rel_href(rel_path, pg["rel_path"]),
-                        label or f"{y}年 第{qn}問",
+                        label or page_qlabel(pg, with_year=True),
                     )
         elif kind in ("page", "path"):
             add(rel_href(rel_path, target), label or target)
@@ -567,17 +587,14 @@ def build_related_links_html(
             links.append((href, label))
 
     add_auto(rel_href(rel_path, "q/index.html"), "過去問一覧")
-    y, qn = page["year"], page["qno"]
-    for other_q in (qn - 1, qn + 1):
-        if other_q < 1:
+    # 前後の問題（公式の順：学科 問1〜 → 実技 問1〜）
+    same_year = sorted((p for p in all_pages if p["year"] == page["year"]), key=page_sort_key)
+    pos = next((i for i, p in enumerate(same_year) if p["qno"] == page["qno"]), -1)
+    for i in (pos - 1, pos + 1):
+        if pos < 0 or not (0 <= i < len(same_year)):
             continue
-        pg = pages_by_key.get((y, other_q))
-        if pg:
-            ylabel = pg.get("year_label") or pg.get("wareki") or f"{y}年"
-            add_auto(
-                rel_href(rel_path, pg["rel_path"]),
-                f"{ylabel} 第{other_q}問",
-            )
+        pg = same_year[i]
+        add_auto(rel_href(rel_path, pg["rel_path"]), page_qlabel(pg, with_year=True))
 
     for gl in glossary_links_for_tags(page.get("tags") or [], glossary_lookup):
         href = rel_href(rel_path, normalize_glossary_href(gl["href"]))
@@ -880,7 +897,7 @@ def build_q_index(pages: list[dict], base_url: str) -> str:
         by_year.setdefault(pg["year"], []).append(pg)
         by_category[pg["category"]] = by_category.get(pg["category"], 0) + 1
     for y in by_year:
-        by_year[y].sort(key=lambda x: x["qno"])
+        by_year[y].sort(key=page_sort_key)
 
     sorted_years = sorted(by_year.keys(), reverse=True)
     open_years = set(sorted_years[:2])
@@ -890,7 +907,12 @@ def build_q_index(pages: list[dict], base_url: str) -> str:
     for y in sorted_years:
         rows_html = "".join(build_index_table_row(pg) for pg in by_year[y])
         sample = by_year[y][0]
+        from tools.q_page_seo import past_official_number, past_year_only
+
         year_label = norm(sample.get("year_label") or "")
+        if not year_label and past_official_number(sample["qno"], past_year_label(sample)) is not None:
+            # 年度の見出しに区分（学科・三答択など）を付けない（同じ年度に学科・実技が混在するため）
+            year_label = past_year_only(past_year_label(sample))
         heading = year_label or (
             sample["wareki"]
             if y > 9999
@@ -967,10 +989,24 @@ def build_q_index(pages: list[dict], base_url: str) -> str:
         study_modes_note_html,
     )
 
-    page_title = index_page_title("past")
-    index_h1_text = index_h1("past")
-    page_desc = index_meta_description("past", count=len(pages))
-    page_lead = index_lead("past")
+    from tools.q_page_seo import _past_numbering_rules
+
+    # 公式番号の設定があるときは、行の見出しに JSON の label（例: 学科 問31）を使う
+    q_index_config_json = json.dumps(
+        {"variant": "past", **({"rowLabelField": "id"} if _past_numbering_rules() else {})},
+        separators=(",", ":"),
+    )
+    # サイト固有の拡張（tools/past_question_seo.py があれば）：一覧の文言と「年度・区分・分野から選ぶ」
+    try:
+        from tools.past_question_seo import build_past_index_nav_html, past_index_copy
+    except ImportError:
+        build_past_index_nav_html = past_index_copy = None
+    site_copy = past_index_copy(pages) if past_index_copy else {}
+    past_nav_html = build_past_index_nav_html(pages, rel_path) if build_past_index_nav_html else ""
+    page_title = site_copy.get("title") or index_page_title("past")
+    index_h1_text = site_copy.get("h1") or index_h1("past")
+    page_desc = site_copy.get("description") or index_meta_description("past", count=len(pages))
+    page_lead = site_copy.get("lead") or index_lead("past")
     search_placeholder = index_search_placeholder("past")
     study_modes_note = study_modes_note_html()
     index_picks_html = build_guide_index_picks_html(rel_path)
@@ -999,7 +1035,7 @@ def build_q_index(pages: list[dict], base_url: str) -> str:
   {q_index_breadcrumb}
   <h1>{html.escape(index_h1_text)}</h1>
   <p class="site-page-lead">{html.escape(page_lead)}</p>
-  {index_picks_html}
+  {past_nav_html if past_nav_html else index_picks_html}
   {study_modes_note}
   {q_hub_links_html(rel_path, current="past")}
   <section class="past-index-panel" aria-labelledby="past-index-heading">
@@ -1045,11 +1081,12 @@ def build_q_index(pages: list[dict], base_url: str) -> str:
       </div>
     </div>
   </section>
+  {index_picks_html if past_nav_html else ""}
 </main>
 {q_index_footer}
 {site_page_wrap_close()}
 <button type="button" class="q-index-top" id="q-index-top" aria-label="ページ上部へ">↑</button>
-<script type="application/json" id="q-index-config">{{"variant":"past"}}</script>
+<script type="application/json" id="q-index-config">{q_index_config_json}</script>
 <script type="application/json" id="q-index-data">{json_data}</script>
 <script defer src="../site-q-index.js"></script>
 </body>

@@ -63,6 +63,15 @@ def _ichimon_key(rid: str) -> tuple[str, str]:
     return ("ichimon", rid)
 
 
+def _past_title(year: int, qno: int, wareki: str) -> str:
+    """類似問題カードの見出し（公式番号の設定があれば「2025年5月公表 学科 問31」）。"""
+    from tools.q_page_seo import past_official_number, past_question_label
+
+    if past_official_number(qno, wareki) is not None:
+        return past_question_label(qno, wareki, with_year=True)
+    return f"{year}年 第{qno}問"
+
+
 def load_question_catalog(root: Path) -> list[dict]:
     """3 CSV から類似判定用の参照一覧を構築。"""
     refs: list[dict] = []
@@ -87,7 +96,7 @@ def load_question_catalog(root: Path) -> list[dict]:
                     "category": cat,
                     "tags": parse_tags(norm(row.get("tags"))),
                     "text": stem,
-                    "title": f"{year}年 第{qno}問",
+                    "title": _past_title(year, qno, norm(row.get("exam_wareki"))),
                     "preview": stem_preview(stem),
                 }
             )
@@ -158,7 +167,7 @@ def current_ref_from_page(page: dict, *, mode: str) -> dict:
             "category": norm(page.get("category")),
             "tags": list(page.get("tags") or []),
             "text": stem,
-            "title": f"{year}年 第{qno}問",
+            "title": _past_title(year, qno, norm(page.get("wareki"))),
             "preview": stem_preview(stem),
         }
     if mode == "practice":
@@ -195,8 +204,16 @@ def _ref_page_exists(root: Path | None, ref: dict) -> bool:
     return bool(rel) and (root / rel).is_file()
 
 
+def _same_question_text(a: dict, b: dict) -> bool:
+    """別モードに同じ問題文がある（例: 過去問の正誤式と一問一答）ときは類似問題に出さない。"""
+    ta = re.sub(r"\s+", "", norm(a.get("text")))
+    return bool(ta) and ta == re.sub(r"\s+", "", norm(b.get("text")))
+
+
 def similarity_score(current: dict, other: dict) -> int:
     if other["key"] == current["key"] and other["mode"] == current["mode"]:
+        return -1
+    if _same_question_text(current, other):
         return -1
     score = 0
     if norm(other["category"]) and other["category"] == current["category"]:
@@ -236,6 +253,8 @@ def pick_similar_questions(
         fallback: list[dict] = []
         for ref in catalog:
             if ref["key"] == current["key"] and ref["mode"] == current["mode"]:
+                continue
+            if _same_question_text(current, ref):
                 continue
             if ref["category"] != current["category"]:
                 continue

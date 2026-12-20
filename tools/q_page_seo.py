@@ -128,6 +128,8 @@ def question_meta_description(
 def index_search_placeholder(mode: str) -> str:
     if mode == "ichimon":
         return "例：2026-01-1、分野、問題文…"
+    if mode == "past" and _past_numbering_rules():
+        return "例：問31、分野、問題文…"
     return "例：第1問、分野、問題文…"
 
 
@@ -168,6 +170,52 @@ def past_year_display(year: int, wareki: str = "") -> str:
     return f"{year}年"
 
 
+def _past_numbering_rules() -> list[dict]:
+    """site-config.json の pastQuestionNumbering.rules（公式の問題番号への読み替え）。
+
+    例（FP3級）: {"contains": "三答択", "kind": "学科", "offset": 30}
+      … 年度表示（exam_wareki）に「三答択」を含む CSV の問 1 は、公式の「学科 問31」。
+    設定がないサイトは従来どおり「第N問」と表示する。
+    """
+    raw = CONFIG.get("pastQuestionNumbering")
+    rules = raw.get("rules") if isinstance(raw, dict) else None
+    return [r for r in rules or [] if isinstance(r, dict) and r.get("contains")]
+
+
+def past_official_number(qno: int, year_label: str = "") -> tuple[str, int] | None:
+    """CSV の問番号を公式の（区分, 問番号）に読み替える（例: (学科, 31)）。設定がなければ None。"""
+    label = year_label or ""
+    for rule in _past_numbering_rules():
+        if str(rule["contains"]) in label:
+            return str(rule.get("kind") or ""), int(qno) + int(rule.get("offset") or 0)
+    return None
+
+
+def past_year_only(year_label: str) -> str:
+    """年度表示から区分の括弧を除く（例: 2025年5月公表（学科・三答択）→ 2025年5月公表）。"""
+    return re.sub(r"（[^）]*）$", "", (year_label or "").strip()).strip()
+
+
+def past_question_label(qno: int, year_label: str = "", *, with_year: bool = False) -> str:
+    """一覧・リンク用の問題番号（例: 学科 問31／2025年5月公表 学科 問31）。設定がなければ「第N問」。"""
+    off = past_official_number(qno, year_label)
+    if off is None:
+        base = f"第{qno}問"
+        return f"{year_label} {base}".strip() if with_year and year_label else base
+    kind, n = off
+    base = f"{kind} 問{n}".strip()
+    return f"{past_year_only(year_label)} {base}".strip() if with_year else base
+
+
+def past_sort_key(qno: int, year_label: str = "") -> tuple[int, int]:
+    """年度内の並び順（公式の順：学科 問1〜 → 実技 問1〜）。設定がなければ CSV の問番号順。"""
+    off = past_official_number(qno, year_label)
+    if off is None:
+        return (0, int(qno))
+    kind, n = off
+    return (1 if kind == "実技" else 0, n)
+
+
 def short_exam_label() -> str:
     """検索で使われる短い級名（例: FP3級マスター→FP3級）。各問ページの title・H1 の先頭に置く。"""
     return brand_name().replace("マスター", "").strip() or exam_name()
@@ -197,6 +245,8 @@ def question_h1(
     label = MODE_LABEL[mode]
     if mode == "past":
         yl = (year_label or "").strip() or past_year_display(year)
+        if past_official_number(qno, yl) is not None:
+            return f"{ex} {label} {past_question_label(qno, yl, with_year=True)}（{category}）"
         return f"{ex} {label} {yl} 第{qno}問（{category}）"
     if mode == "practice":
         return f"{ex} {label} 第{qno}問（{category}）"
@@ -216,8 +266,11 @@ def question_page_title(
     ex = short_exam_label()
     label = MODE_LABEL[mode]
     if mode == "past":
-        yl = compact_year_label((year_label or "").strip() or past_year_display(year))
-        head = f"{ex} {label} {yl} 第{qno}問（{category}）"
+        raw_yl = (year_label or "").strip() or past_year_display(year)
+        if past_official_number(qno, raw_yl) is not None:
+            head = f"{ex} {label} {past_question_label(qno, raw_yl, with_year=True)}（{category}）"
+        else:
+            head = f"{ex} {label} {compact_year_label(raw_yl)} 第{qno}問（{category}）"
     elif mode == "practice":
         head = f"{ex} {label} 第{qno}問（{category}）"
     else:
@@ -238,6 +291,10 @@ def question_meta_headline(
     label = MODE_LABEL[mode]
     if mode == "past":
         yl = (year_label or "").strip() or past_year_display(year)
+        off = past_official_number(qno, yl)
+        if off is not None:
+            # 例: FP3級の過去問 2025年5月公表（学科・三答択） 問31（区分は年度表示の括弧に入っている）
+            return f"{ex}の{label} {yl} 問{off[1]}"
         return f"{ex}の{label} {yl} 第{qno}問"
     if mode == "practice":
         return f"{ex}の{label} 第{qno}問"

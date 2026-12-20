@@ -60,6 +60,12 @@ def parse_correct(raw: str, *, max_choice: int) -> int | None:
     )
 
 
+def past_subject(row: dict) -> str:
+    """学科・実技の区分（アプリは q.subject を優先し、無いと問番号 31 以上を実技とみなす）。"""
+    label = f"{norm(row.get('exam_wareki'))};{norm(row.get('tags'))}"
+    return "jitsugi" if "実技" in label else "gakka"
+
+
 def row_to_obj(row: dict, line_no: int) -> dict | None:
     if norm(row.get("is_invalidated", "")).upper() == "TRUE":
         return None
@@ -106,6 +112,7 @@ def row_to_obj(row: dict, line_no: int) -> dict | None:
         "opts": opts,
         "ans": 0 if cor is None else cor,
         "exp": exp,
+        "subject": past_subject(row),
     }
     # 問題資料（表・親族関係図・土地図）。アプリ側は q.materialsHtml を問題文の下に表示する。
     from tools.build_past_question_pages import build_materials_html
@@ -165,6 +172,7 @@ def input_row_to_obj(row: dict, line_no: int, year: int, qno: int, field: str, q
         "ans": 0,
         "exp": norm(row.get("explanation")) or "（解説は未入力です。）",
         "input": parse_input_answer(qtype, answer, line_no),
+        "subject": past_subject(row),
     }
     if after:
         rest = build_plain_text({**row, "stem": ""})

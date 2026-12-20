@@ -1,8 +1,19 @@
-diff --git a/tools/csv_to_exam_site_past_js.py b/tools/csv_to_exam_site_past_js.py
-index 476ed40d2a9d4188e056adb3dfc3690f9158e411..a09f8bcedb3ee14673226f5506e14af65a1f21a0 100644
 --- a/tools/csv_to_exam_site_past_js.py
 +++ b/tools/csv_to_exam_site_past_js.py
-@@ -84,6 +84,9 @@ def row_to_obj(row: dict, line_no: int) -> dict | None:
+@@ -60,6 +60,12 @@
+     )
+ 
+ 
++def past_subject(row: dict) -> str:
++    """学科・実技の区分（アプリは q.subject を優先し、無いと問番号 31 以上を実技とみなす）。"""
++    label = f"{norm(row.get('exam_wareki'))};{norm(row.get('tags'))}"
++    return "jitsugi" if "実技" in label else "gakka"
++
++
+ def row_to_obj(row: dict, line_no: int) -> dict | None:
+     if norm(row.get("is_invalidated", "")).upper() == "TRUE":
+         return None
+@@ -84,6 +90,9 @@
  
      inv = norm(row.get("is_invalidated", "")).upper() == "TRUE"
      cor_raw = norm(row.get("correct"))
@@ -12,7 +23,7 @@ index 476ed40d2a9d4188e056adb3dfc3690f9158e411..a09f8bcedb3ee14673226f5506e14af6
      cor = parse_correct(cor_raw, max_choice=max_choice)
      if cor is None and not inv:
          if extended_correct_answers() and is_valid_correct(cor_raw, max_choice=max_choice):
-@@ -94,7 +97,7 @@ def row_to_obj(row: dict, line_no: int) -> dict | None:
+@@ -94,7 +103,7 @@
      exp = norm(row.get("explanation")) or "（解説は未入力です。）"
  
      qid = year * 100 + qno
@@ -21,10 +32,12 @@ index 476ed40d2a9d4188e056adb3dfc3690f9158e411..a09f8bcedb3ee14673226f5506e14af6
          "id": qid,
          "year": year,
          "num": qno,
-@@ -104,6 +107,73 @@ def row_to_obj(row: dict, line_no: int) -> dict | None:
+@@ -103,7 +112,76 @@
+         "opts": opts,
          "ans": 0 if cor is None else cor,
          "exp": exp,
-     }
++        "subject": past_subject(row),
++    }
 +    # 問題資料（表・親族関係図・土地図）。アプリ側は q.materialsHtml を問題文の下に表示する。
 +    from tools.build_past_question_pages import build_materials_html
 +
@@ -83,7 +96,8 @@ index 476ed40d2a9d4188e056adb3dfc3690f9158e411..a09f8bcedb3ee14673226f5506e14af6
 +        "ans": 0,
 +        "exp": norm(row.get("explanation")) or "（解説は未入力です。）",
 +        "input": parse_input_answer(qtype, answer, line_no),
-+    }
++        "subject": past_subject(row),
+     }
 +    if after:
 +        rest = build_plain_text({**row, "stem": ""})
 +        if rest and rest != "（問題文なし）":

@@ -710,8 +710,9 @@ def topic_label(term: str) -> str:
     return min((x for x in (a, b) if x not in _ALIAS_EXCLUDE and len(x) >= 2), key=len, default=term)
 
 
-_Q_TITLE_RE = re.compile(r"(<title>[^<]*? 第\d+問)（")
-_Q_H1_RE = re.compile(r'(<h1 class="q-h1">[^<]*? 第\d+問)（')
+# 問題番号は「第1問」（実践演習など）と公式番号の「問31」（過去問）の両方がある
+_Q_TITLE_RE = re.compile(r"(<title>[^<]*? (?:第\d+問|問\d+))（")
+_Q_H1_RE = re.compile(r'(<h1 class="q-h1">[^<]*? (?:第\d+問|問\d+))（')
 
 
 def enhance_question_pages(tree: Path) -> tuple[int, int]:
@@ -836,6 +837,113 @@ def add_law_change_notes(tree: Path) -> int:
                     p.write_text(page.replace(a, box + a, 1), encoding="utf-8")
                     n += 1
                     break
+    return n
+
+
+# ---------------------------------------------------------------------------
+# 5c. 過去問の出典表記（日本FP協会の公表問題）
+# ---------------------------------------------------------------------------
+# 日本FP協会「FP技能検定の試験問題の利用について」では、試験問題の利用に申請は不要だが、
+# 出典を明記し、加工した場合はその旨を明記することとされている。
+# 過去問・一問一答（正誤式の公表問題）の各ページと過去問一覧に、出典と加工の旨を入れる。
+# 文言を変えるときは利用ルールの原文（https://www.jafp.or.jp/exam/mohan/）を確認すること。
+
+Q_SOURCE_MARK = 'class="q-source-note"'
+_SOURCE_STYLE = 'style="font-size:.82rem;line-height:1.6;color:#5b6470;margin:.35rem 0 1rem"'
+SITE_GRADE = {"": "3級", "fp2": "2級"}
+_META_WAREKI_RE = re.compile(r'<p class="q-meta-line">(\d{4}年\d{1,2}月公表)（([^）]+)）[^<]*</p>')
+_META_ICHIMON_RE = re.compile(r'<p class="q-meta-line">(\d{4}年\d{1,2}月公表)分</p>')
+
+
+def exam_source_title(grade: str, kind: str) -> str:
+    if kind.startswith("学科"):
+        return f"{grade}ファイナンシャル・プランニング技能検定 学科試験"
+    return f"{grade}ファイナンシャル・プランニング技能検定 実技試験（資産設計提案業務）"
+
+
+def source_note_html(grade: str, published: str, kind: str) -> str:
+    extra = ""
+    if "正誤式" in kind:
+        extra = "選択肢の（1）○・（2）×は、本番の「正しいもの・適切なものは①、誤っているもの・不適切なものは②」に当たります。"
+    text = (
+        f"出典：日本FP協会「{exam_source_title(grade, kind)}」{published}問題。"
+        "Webで読みやすいよう、改行・記号・資料（表・図）の体裁を一部変更しています。"
+        f"{extra}解説は当サイトが作成したものです。"
+    )
+    return f'<p {Q_SOURCE_MARK} {_SOURCE_STYLE}>{html_escape(text)}</p>'
+
+
+_TF_WRONG_RE = re.compile(
+    r'<section class="q-exp-section" aria-labelledby="q-exp-wrong-h">.*?'
+    r'<p class="q-exp-choice-note">(.*?)</p></li></ul></section>',
+    re.S,
+)
+
+
+def add_source_notes(tree: Path) -> int:
+    """過去問・一問一答（公表問題）の各ページと過去問一覧に出典を入れる。戻り値: 入れたページ数。"""
+    n = 0
+    for site in ("", "fp2"):
+        qdir = (tree / site if site else tree) / "q"
+        if not qdir.is_dir():
+            continue
+        grade = SITE_GRADE[site]
+        for p in sorted(qdir.glob("past/y*/q*/index.html")) + sorted(qdir.glob("ichimon/y*/*/index.html")):
+            page = p.read_text(encoding="utf-8")
+            if Q_SOURCE_MARK in page:
+                continue
+            m = _META_WAREKI_RE.search(page)
+            if m:
+                published, kind = m.group(1), m.group(2)
+            else:
+                m = _META_ICHIMON_RE.search(page)
+                if not m:
+                    continue
+                published, kind = m.group(1), "学科・正誤式"
+            new = page[: m.end()] + "\n  " + source_note_html(grade, published, kind) + page[m.end() :]
+            if "正誤式" in kind and "/past/" in p.as_posix():
+                # 正答の番号に ○・× を添える（例: （2）×（誤り・不適切））
+                new = re.sub(
+                    r"(<p>正答は <strong>)（([12])）(</strong>)",
+                    lambda mm: f"{mm.group(1)}（{mm.group(2)}）{'○（正しい・適切）' if mm.group(2) == '1' else '×（誤り・不適切）'}{mm.group(3)}",
+                    new,
+                    count=1,
+                )
+                # 正誤式は選択肢が○×の2つだけなので、「ほかの選択肢」欄を「間違えやすいポイント」として見せる
+                new = _TF_WRONG_RE.sub(
+                    lambda mm: (
+                        '<section class="q-exp-section" aria-labelledby="q-exp-wrong-h">'
+                        '<h3 id="q-exp-wrong-h" class="q-exp-h3">間違えやすいポイント</h3>'
+                        f"<p>{mm.group(1)}</p></section>"
+                    ),
+                    new,
+                    count=1,
+                )
+            p.write_text(new, encoding="utf-8")
+            n += 1
+        # 過去問一覧と入口ページ（年度別・学科／実技別・分野別：tools/past_question_seo.py）
+        for hub in [qdir / "index.html", *sorted(qdir.glob("past/*/index.html")), *sorted(qdir.glob("past/field/*/index.html"))]:
+            if not hub.is_file():
+                continue
+            page = hub.read_text(encoding="utf-8")
+            if "noindex" in page[:3000]:
+                continue
+            # 「年度・区分・分野から選ぶ」と「関連ページ」にはほかの年度も出るので、それより前の本文で判定する
+            own = page.split('<section class="q-block q-related', 1)[0]
+            years = sorted(set(re.findall(r"(\d{4}年\d{1,2}月)公表", own)))
+            lead_end = page.find("</p>", page.find('<p class="site-page-lead">'))
+            exams = {"gakka": "学科試験", "jitsugi": "実技試験（資産設計提案業務）"}.get(
+                hub.parent.name, "学科試験・実技試験（資産設計提案業務）"
+            )
+            if Q_SOURCE_MARK not in page and years and lead_end > 0:
+                text = (
+                    f"掲載している過去問の出典：日本FP協会「{grade}ファイナンシャル・プランニング技能検定」"
+                    f"{exams}の公表問題（{'・'.join(years)}公表）。"
+                    "Webで読みやすいよう、改行・記号・資料（表・図）の体裁を一部変更しています。解説は当サイトが作成したものです。"
+                )
+                note = f'\n  <p {Q_SOURCE_MARK} {_SOURCE_STYLE}>{html_escape(text)}</p>'
+                hub.write_text(page[: lead_end + 4] + note + page[lead_end + 4 :], encoding="utf-8")
+                n += 1
     return n
 
 
@@ -981,6 +1089,7 @@ def process_tree(tree: Path) -> dict[str, int]:
     stats["terms"] = differentiate_term_pages(tree)
     stats["q_links"], stats["q_topic"] = enhance_question_pages(tree)
     stats["q_law"] = add_law_change_notes(tree)
+    stats["q_source"] = add_source_notes(tree)
     canon = canonical_paths(tree)
     for p in iter_html(tree):
         t = p.read_text(encoding="utf-8")
@@ -1012,7 +1121,7 @@ def apply_all() -> None:
         s = process_tree(tree)
         label = "public_site" if tree == PUBLIC else "リポジトリ直下"
         print(
-            f"  {label}: アプリ {s['spa']} 件・用語 {s['terms']} ページ・問題（用語リンク {s['q_links']}／論点名 {s['q_topic']}／法改正の注記 {s['q_law']}）"
+            f"  {label}: アプリ {s['spa']} 件・用語 {s['terms']} ページ・問題（用語リンク {s['q_links']}／論点名 {s['q_topic']}／法改正の注記 {s['q_law']}／出典 {s['q_source']}）"
             f"・フォント {s['fonts']} ページ・内部リンク {s['links']} 箇所を処理"
         )
         if tree == PUBLIC:
@@ -1087,6 +1196,20 @@ def check() -> list[str]:
     law_sample = tree / "q/past/y2024/q45/index.html"
     if law_sample.is_file() and Q_LAW_MARK not in law_sample.read_text(encoding="utf-8"):
         errors.append("q/past/y2024/q45: 「2027年6月以降に受検する方へ」の注記がありません")
+    no_source = []
+    for site in ("", "fp2"):
+        qdir = (tree / site if site else tree) / "q"
+        # 過去問の入口ページ（tools/past_question_seo.py）。読み込みに失敗すると黙って作られないため確認する
+        for hub in ("past/gakka/index.html", "past/jitsugi/index.html", "past/field/tax/index.html", "past/y2026/index.html"):
+            if not (qdir / hub).is_file():
+                errors.append(f"過去問の入口ページがありません: {(qdir / hub).relative_to(tree).as_posix()}")
+        if (qdir / "past/index.html").is_file() and "noindex" not in (qdir / "past/index.html").read_text(encoding="utf-8"):
+            errors.append(f"{(qdir / 'past/index.html').relative_to(tree).as_posix()}: 転送ページに noindex がありません")
+        for p in sorted(qdir.glob("past/y*/q*/index.html")) + ([qdir / "index.html"] if (qdir / "index.html").is_file() else []):
+            if Q_SOURCE_MARK not in p.read_text(encoding="utf-8"):
+                no_source.append(p.relative_to(tree).as_posix())
+    if no_source:
+        errors.append(f"出典の表記がない過去問ページが {len(no_source)} 件あります（例：{no_source[0]}）")
     if blocking:
         errors.append(f"描画を止める Google Fonts の読み込みが {blocking} ページに残っています")
     if noncanon:

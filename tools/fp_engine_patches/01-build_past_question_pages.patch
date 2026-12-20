@@ -1,8 +1,6 @@
-diff --git a/tools/build_past_question_pages.py b/tools/build_past_question_pages.py
-index 475ba6261e30e7dc68c7c207a10bc3f44144b7bf..ed35c55ed7f170cdb92df367f9ab13eb4f2c5ad3 100644
 --- a/tools/build_past_question_pages.py
 +++ b/tools/build_past_question_pages.py
-@@ -99,6 +99,36 @@ def parse_correct(raw: str, *, max_choice: int = 5) -> int | str | None:
+@@ -99,6 +99,36 @@
      return cor
  
  
@@ -39,7 +37,7 @@ index 475ba6261e30e7dc68c7c207a10bc3f44144b7bf..ed35c55ed7f170cdb92df367f9ab13eb
  def build_stem_html(row: dict) -> str:
      from tools.q_stem_format import format_past_stem_html
      from tools.past_question_text import clean_past_field
-@@ -109,6 +139,10 @@ def build_stem_html(row: dict) -> str:
+@@ -109,6 +139,10 @@
      br = "<br>\n"
      if stem:
          parts.append(format_past_stem_html(stem))
@@ -50,7 +48,67 @@ index 475ba6261e30e7dc68c7c207a10bc3f44144b7bf..ed35c55ed7f170cdb92df367f9ab13eb
      if preamble:
          parts.append(f"<p>{html.escape(preamble).replace(chr(10), br)}</p>")
      stmts: list[tuple[str, str]] = []
-@@ -493,7 +527,7 @@ def parse_related_link_tokens(
+@@ -281,11 +315,29 @@
+     return out
+ 
+ 
++def page_qlabel(page: dict, *, with_year: bool = False) -> str:
++    """一覧・リンク用の問題番号（site-config の pastQuestionNumbering で公式番号に読み替え）。"""
++    from tools.q_page_seo import past_question_label
++
++    return past_question_label(page["qno"], past_year_label(page), with_year=with_year)
++
++
++def page_sort_key(page: dict) -> tuple[int, int]:
++    from tools.q_page_seo import past_sort_key
++
++    return past_sort_key(page["qno"], past_year_label(page))
++
++
+ def index_item_dict(page: dict) -> dict:
++    from tools.q_page_seo import past_official_number
++
+     preview = stem_preview(page.get("stem_plain") or "")
+     tags = page.get("tags") or []
++    official = past_official_number(page["qno"], past_year_label(page)) is not None
++    label = page_qlabel(page)
++    kind_order, n = page_sort_key(page)
+     search_bits = [
+-        f"第{page['qno']}問",
++        label,
+         page["category"],
+         str(page["year"]),
+         page.get("wareki", ""),
+@@ -295,7 +347,9 @@
+     return {
+         "appId": page["app_id"],
+         "year": page["year"],
+-        "qno": page["qno"],
++        # 一覧の JS は qno で並べるため、公式番号の設定があるときは公式の順（学科→実技）の連番にする
++        "qno": kind_order * 100 + n if official else page["qno"],
++        "label": label,
+         "category": page["category"],
+         "wareki": page.get("wareki", ""),
+         "href": page["href_rel"],
+@@ -318,7 +372,7 @@
+ 
+ def build_index_table_row(page: dict) -> str:
+     href = html.escape(page["href_rel"])
+-    label = f"第{page['qno']}問"
++    label = page_qlabel(page)
+     preview = stem_preview(page.get("stem_plain") or "")
+     preview_cell = (
+         html.escape(preview)
+@@ -482,7 +536,7 @@
+                 if pg:
+                     add(
+                         rel_href(rel_path, pg["rel_path"]),
+-                        label or f"{y}年 第{qn}問",
++                        label or page_qlabel(pg, with_year=True),
+                     )
+         elif kind in ("page", "path"):
+             add(rel_href(rel_path, target), label or target)
+@@ -493,7 +547,7 @@
          elif kind == "review":
              add(rel_href(rel_path, "index.html#review"), label or "復習リスト")
          elif kind == "practice":
@@ -59,7 +117,32 @@ index 475ba6261e30e7dc68c7c207a10bc3f44144b7bf..ed35c55ed7f170cdb92df367f9ab13eb
          elif kind == "field":
              cat = page.get("category") or ""
              if field_hub_page_exists(cat):
-@@ -564,7 +598,7 @@ def build_related_links_html(
+@@ -533,17 +587,14 @@
+             links.append((href, label))
+ 
+     add_auto(rel_href(rel_path, "q/index.html"), "過去問一覧")
+-    y, qn = page["year"], page["qno"]
+-    for other_q in (qn - 1, qn + 1):
+-        if other_q < 1:
++    # 前後の問題（公式の順：学科 問1〜 → 実技 問1〜）
++    same_year = sorted((p for p in all_pages if p["year"] == page["year"]), key=page_sort_key)
++    pos = next((i for i, p in enumerate(same_year) if p["qno"] == page["qno"]), -1)
++    for i in (pos - 1, pos + 1):
++        if pos < 0 or not (0 <= i < len(same_year)):
+             continue
+-        pg = pages_by_key.get((y, other_q))
+-        if pg:
+-            ylabel = pg.get("year_label") or pg.get("wareki") or f"{y}年"
+-            add_auto(
+-                rel_href(rel_path, pg["rel_path"]),
+-                f"{ylabel} 第{other_q}問",
+-            )
++        pg = same_year[i]
++        add_auto(rel_href(rel_path, pg["rel_path"]), page_qlabel(pg, with_year=True))
+ 
+     for gl in glossary_links_for_tags(page.get("tags") or [], glossary_lookup):
+         href = rel_href(rel_path, normalize_glossary_href(gl["href"]))
+@@ -564,7 +615,7 @@
          add_auto(rel_href(rel_path, href_rel), title)
  
      add_auto(rel_href(rel_path, "index.html#review"), "復習リストで解き直す")
@@ -68,7 +151,7 @@ index 475ba6261e30e7dc68c7c207a10bc3f44144b7bf..ed35c55ed7f170cdb92df367f9ab13eb
  
      if not links:
          return ""
-@@ -622,6 +656,9 @@ def page_dict(row: dict, line_no: int) -> dict:
+@@ -622,6 +673,9 @@
      cor = parse_correct_page_value(
          cor_raw, extended=extended_correct_answers(), max_choice=max_choice
      )
@@ -78,7 +161,7 @@ index 475ba6261e30e7dc68c7c207a10bc3f44144b7bf..ed35c55ed7f170cdb92df367f9ab13eb
      if cor is None and not inv and not pending:
          if extended_correct_answers() and is_valid_correct(cor_raw, max_choice=max_choice):
              cor = cor_raw
-@@ -638,6 +675,8 @@ def page_dict(row: dict, line_no: int) -> dict:
+@@ -638,6 +692,8 @@
          "category": cat,
          "type": typ,
          "stem_html": build_stem_html(row),
@@ -87,7 +170,7 @@ index 475ba6261e30e7dc68c7c207a10bc3f44144b7bf..ed35c55ed7f170cdb92df367f9ab13eb
          "stem_plain": stem_plain,
          "opts": opts,
          "correct": cor,
-@@ -674,6 +713,12 @@ def build_question_html(
+@@ -674,6 +730,12 @@
      canonical = public_url(base_url, page["rel_path"])
      root_idx = rel_to_root(rel_path)
      css_href = rel_css(rel_path)
@@ -100,7 +183,7 @@ index 475ba6261e30e7dc68c7c207a10bc3f44144b7bf..ed35c55ed7f170cdb92df367f9ab13eb
      theme_href = rel_theme_css(rel_path)
  
      opts_html = "".join(
-@@ -702,6 +747,8 @@ def build_question_html(
+@@ -702,6 +764,8 @@
              + html.escape(page["note"] or "公式の扱いを確認してください")
              + "）。学習用に選択肢のみ掲載します。</p>"
          )
@@ -109,7 +192,7 @@ index 475ba6261e30e7dc68c7c207a10bc3f44144b7bf..ed35c55ed7f170cdb92df367f9ab13eb
      else:
          ans_block = f'<p>正答は <strong>（{page["correct"]}）</strong> です。</p>'
  
-@@ -714,7 +761,7 @@ def build_question_html(
+@@ -714,7 +778,7 @@
          badges.append('<span class="q-badge q-badge-warn">出題無効</span>')
      badge_html = ("<p class=\"q-badges\">" + " ".join(badges) + "</p>") if badges else ""
  
@@ -118,7 +201,7 @@ index 475ba6261e30e7dc68c7c207a10bc3f44144b7bf..ed35c55ed7f170cdb92df367f9ab13eb
      similar_html = build_similar_questions_html(
          page,
          rel_path,
-@@ -779,7 +826,7 @@ def build_question_html(
+@@ -779,7 +843,7 @@
  <meta name="twitter:card" content="summary_large_image">
  {HEAD_FONTS}
  <link rel="stylesheet" href="{html.escape(css_href)}">
@@ -127,7 +210,7 @@ index 475ba6261e30e7dc68c7c207a10bc3f44144b7bf..ed35c55ed7f170cdb92df367f9ab13eb
  <script type="application/ld+json">
  {json.dumps(json_ld, ensure_ascii=False, indent=2)}
  </script>
-@@ -796,7 +843,7 @@ def build_question_html(
+@@ -796,7 +860,7 @@
    {lead_html}
    <section class="q-block" aria-labelledby="q-stem-h">
      <h2 id="q-stem-h" class="q-h2">問題</h2>
@@ -136,7 +219,7 @@ index 475ba6261e30e7dc68c7c207a10bc3f44144b7bf..ed35c55ed7f170cdb92df367f9ab13eb
    </section>
    {opts_section}
    <section class="q-block q-answer" aria-labelledby="q-ans-h">
-@@ -809,7 +856,7 @@ def build_question_html(
+@@ -809,7 +873,7 @@
    </section>
    {similar_html}
    {related_html}
@@ -145,3 +228,77 @@ index 475ba6261e30e7dc68c7c207a10bc3f44144b7bf..ed35c55ed7f170cdb92df367f9ab13eb
  </main>
  {site_footer}
  {site_page_wrap_close()}
+@@ -833,7 +897,7 @@
+         by_year.setdefault(pg["year"], []).append(pg)
+         by_category[pg["category"]] = by_category.get(pg["category"], 0) + 1
+     for y in by_year:
+-        by_year[y].sort(key=lambda x: x["qno"])
++        by_year[y].sort(key=page_sort_key)
+ 
+     sorted_years = sorted(by_year.keys(), reverse=True)
+     open_years = set(sorted_years[:2])
+@@ -843,7 +907,12 @@
+     for y in sorted_years:
+         rows_html = "".join(build_index_table_row(pg) for pg in by_year[y])
+         sample = by_year[y][0]
++        from tools.q_page_seo import past_official_number, past_year_only
++
+         year_label = norm(sample.get("year_label") or "")
++        if not year_label and past_official_number(sample["qno"], past_year_label(sample)) is not None:
++            # 年度の見出しに区分（学科・三答択など）を付けない（同じ年度に学科・実技が混在するため）
++            year_label = past_year_only(past_year_label(sample))
+         heading = year_label or (
+             sample["wareki"]
+             if y > 9999
+@@ -920,10 +989,24 @@
+         study_modes_note_html,
+     )
+ 
+-    page_title = index_page_title("past")
+-    index_h1_text = index_h1("past")
+-    page_desc = index_meta_description("past", count=len(pages))
+-    page_lead = index_lead("past")
++    from tools.q_page_seo import _past_numbering_rules
++
++    # 公式番号の設定があるときは、行の見出しに JSON の label（例: 学科 問31）を使う
++    q_index_config_json = json.dumps(
++        {"variant": "past", **({"rowLabelField": "id"} if _past_numbering_rules() else {})},
++        separators=(",", ":"),
++    )
++    # サイト固有の拡張（tools/past_question_seo.py があれば）：一覧の文言と「年度・区分・分野から選ぶ」
++    try:
++        from tools.past_question_seo import build_past_index_nav_html, past_index_copy
++    except ImportError:
++        build_past_index_nav_html = past_index_copy = None
++    site_copy = past_index_copy(pages) if past_index_copy else {}
++    past_nav_html = build_past_index_nav_html(pages, rel_path) if build_past_index_nav_html else ""
++    page_title = site_copy.get("title") or index_page_title("past")
++    index_h1_text = site_copy.get("h1") or index_h1("past")
++    page_desc = site_copy.get("description") or index_meta_description("past", count=len(pages))
++    page_lead = site_copy.get("lead") or index_lead("past")
+     search_placeholder = index_search_placeholder("past")
+     study_modes_note = study_modes_note_html()
+     index_picks_html = build_guide_index_picks_html(rel_path)
+@@ -952,7 +1035,7 @@
+   {q_index_breadcrumb}
+   <h1>{html.escape(index_h1_text)}</h1>
+   <p class="site-page-lead">{html.escape(page_lead)}</p>
+-  {index_picks_html}
++  {past_nav_html if past_nav_html else index_picks_html}
+   {study_modes_note}
+   {q_hub_links_html(rel_path, current="past")}
+   <section class="past-index-panel" aria-labelledby="past-index-heading">
+@@ -998,11 +1081,12 @@
+       </div>
+     </div>
+   </section>
++  {index_picks_html if past_nav_html else ""}
+ </main>
+ {q_index_footer}
+ {site_page_wrap_close()}
+ <button type="button" class="q-index-top" id="q-index-top" aria-label="ページ上部へ">↑</button>
+-<script type="application/json" id="q-index-config">{{"variant":"past"}}</script>
++<script type="application/json" id="q-index-config">{q_index_config_json}</script>
+ <script type="application/json" id="q-index-data">{json_data}</script>
+ <script defer src="../site-q-index.js"></script>
+ </body>
