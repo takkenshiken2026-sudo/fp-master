@@ -109,3 +109,34 @@
  
  
  def level_from_tags(tags: str) -> int:
+@@ -200,8 +278,12 @@
+         return 1
+     with DATA_CSV.open(encoding="utf-8-sig", newline="") as f:
+         rows = list(csv.DictReader(f))
++    from tools.q_page_seo import past_official_number, past_question_label, past_sort_key, past_year_only
++
+     objs: list[dict] = []
+     year_labels: dict[int, str] = {}
++    sort_keys: dict[int, tuple] = {}
++    numbered = False
+     for i, row in enumerate(rows, start=2):
+         o = row_to_obj(row, i)
+         if o is None:
+@@ -209,8 +291,17 @@
+         objs.append(o)
+         y = o["year"]
+         wl = norm(row.get("exam_wareki"))
++        if past_official_number(o["num"], wl) is not None:
++            # 本番どおりの問題番号（site-config.json の pastQuestionNumbering）。アプリは q.label を年度の横に表示する
++            numbered = True
++            o["label"] = past_question_label(o["num"], wl)
++            year_labels.setdefault(y, past_year_only(wl) or f"{y}年")
+         if y not in year_labels:
+             year_labels[y] = f"{y}年"
++        sort_keys[id(o)] = (y, past_sort_key(o["num"], wl), i)
++    if numbered:
++        # 年度ごとに本番の順番（学科 問1〜 → 実技 問1〜）に並べる。アプリの「順番どおり」はこの並び
++        objs.sort(key=lambda o: sort_keys[id(o)])
+ 
+     practice_objs = load_practice_questions()
+     write_practice_js(practice_objs)

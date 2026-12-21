@@ -3293,6 +3293,9 @@ function enterApp(){
     try { gotoPage(initialPage); } catch (e) { /* 下のゲスト入場処理で DOMContentLoaded 後に開く */ }
     const pastPlay = initialHash.match(/^#past-play-(\d+)$/);
     if (pastPlay) window.__appDeepLinked = playQuestionById(parseInt(pastPlay[1], 10));
+    // 過去問の年度ページの「この回を通しで解く」（index.html#past-year-2026、学科だけ・実技だけは -gakka・-jitsugi）
+    const pastYear = initialHash.match(/^#past-year-(\d{4})(?:-(gakka|jitsugi))?$/);
+    if (pastYear) window.__appDeepLinked = playPastYear(parseInt(pastYear[1], 10), pastYear[2] || '');
   }
   handleDailyFirstVisit();
 }
@@ -4151,7 +4154,7 @@ function _resolveInitialPage() {
     '#review':'review','#account':'dash'
   };
   // 問題を直接開くリンクで、その問題がアプリにない場合（出題無効など）は過去問の画面にする
-  if (/^#past-play-\d+$/.test(hash)) return 'past-config';
+  if (/^#past-play-\d+$/.test(hash) || /^#past-year-\d{4}(?:-(?:gakka|jitsugi))?$/.test(hash)) return 'past-config';
   return pathMap[path] || hashMap[hash] || 'quiz-start';
 }
 
@@ -4359,6 +4362,11 @@ function formatPastYearLabel(y){
   const L=(typeof CSV_IMPORTED_YEAR_LABELS!=='undefined'&&CSV_IMPORTED_YEAR_LABELS)?CSV_IMPORTED_YEAR_LABELS:null;
   if(L&&L[y])return L[y];
   return y+'年';
+}
+/** 過去問の出典表示（例: 2025年5月公表 学科 問31）。q.label は本番どおりの問題番号（データ生成時に付与） */
+function pastSourceLabel(q){
+  const y=formatPastYearLabel(q.year);
+  return q&&q.label?`${y} ${q.label}`:y;
 }
 /** CSV 取り込みの実践演習プール（内部 year が CSV_IMPORTED_PRACTICE_POOL_YEARS に含まれる。year は "orig"） */
 function isCsvPracticePoolQuestion(q){
@@ -4721,7 +4729,7 @@ function renderQScoreReplay(sr){
   document.getElementById('qp-label').textContent=`${idx+1} / ${total}`;
   document.getElementById('qp-fill').style.width=Math.round(idx/total*100)+'%';
   const f=FIELDS.find(f=>f.id===q.field)||{name:'—'};
-  const sourceLabel=(q.year!=null&&q.year!=='')?formatPastYearLabel(q.year):'実践演習';
+  const sourceLabel=(q.year!=null&&q.year!=='')?pastSourceLabel(q):'実践演習';
   const showStars=!['past','orig'].includes(quizState.mode);
   const starsHTML=showStars?`
     <span class="q-meta-item diff-wrap">${diffStarsHTML(getDifficultyEvidence(q))}</span>
@@ -4788,7 +4796,7 @@ function renderQ(){ window.scrollTo({top:0,behavior:"instant"});
   document.getElementById('qp-label').textContent=`${idx+1} / ${total}`;
   document.getElementById('qp-fill').style.width=Math.round(idx/total*100)+'%';
   const f=FIELDS.find(f=>f.id===q.field)||{name:'—'};
-  const sourceLabel=(q.year!=null&&q.year!=='')?formatPastYearLabel(q.year):'実践演習';
+  const sourceLabel=(q.year!=null&&q.year!=='')?pastSourceLabel(q):'実践演習';
   const showStars=!['past','orig'].includes(quizState.mode);
   const starsHTML=showStars?`
 	    <span class="q-meta-item diff-wrap">${diffStarsHTML(getDifficultyEvidence(q))}</span>
@@ -6044,6 +6052,23 @@ function playQuestionById(qid){
 }
 window.playQuestionById=playQuestionById;
 
+/** 指定した年度の過去問を本番と同じ順番で全問出題する（subj: 'gakka'・'jitsugi'・'' = 両方）。年度がなければ false */
+function playPastYear(year, subj){
+  if(!getPastOnlyYearsSorted().includes(year)) return false;
+  quizState.years=[year];
+  quizState.subjects=subj?[subj]:PAST_SUBJECTS.map(s=>s.id);
+  quizState.fields=FIELDS.map(f=>f.id);
+  // 過去問の設定画面の表示も、出題した条件に合わせる（設定画面に戻ったときに食い違わないように）
+  try{
+    buildYearGrid(); buildSubjectChips(); buildFieldChips();
+    PAST_SUBJECTS.forEach(s=>{const el=document.getElementById('subj-'+s.id); if(el) el.classList.toggle('on',quizState.subjects.includes(s.id));});
+  }catch(e){}
+  selCount(0); selOrder('seq');
+  beginQuiz();
+  return true;
+}
+window.playPastYear=playPastYear;
+
 function reviewQ(qid){
   const q=allPracticeQuestions().find(q=>q.id===qid);
   if(!q) return;
@@ -6426,7 +6451,7 @@ function renderReview(){
 		      : '';
 		    const sourceTag=isOrig
 		      ?`<span class="tag tag-gray">実践演習</span>`
-		      :`<span class="tag tag-gray">${(q.year!=null&&q.year!=='')?formatPastYearLabel(q.year):''}</span>`;
+		      :`<span class="tag tag-gray">${(q.year!=null&&q.year!=='')?pastSourceLabel(q):''}</span>`;
 		    return `<div class="review-card${note.text?' has-note':''}" onclick="reviewQ(${q.id})">
 		      <div class="review-indicator" style="background:${noteFocused&&note.text?'var(--ink)':'var(--bg4)'}"></div>
 	      <div class="review-body">

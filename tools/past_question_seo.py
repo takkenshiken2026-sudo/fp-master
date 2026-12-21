@@ -286,6 +286,36 @@ def _app_link(rel_path: Path) -> tuple[str, str]:
     return ("index.html#past", "アプリで年度・分野を選んで解く")
 
 
+def _reiwa(year: int) -> str:
+    """西暦の年を令和の年に（例: 2025 → 令和7年）。「FP3級 過去問 令和7年」で検索する人向けに年度ページで併記する。"""
+    n = year - 2018
+    if n < 1:
+        return ""
+    return "令和元年" if n == 1 else f"令和{n}年"
+
+
+def _play_block(rel_path: Path, year: int, yt: str, total: int, gakka: int, jitsugi: int) -> str:
+    """この回をアプリで本番と同じ順番に通しで解く入口（index.html#past-year-YYYY を受けてアプリが出題する）。"""
+    def href(suffix: str = "") -> str:
+        return html.escape(rel_href(rel_path, f"index.html#past-year-{year}{suffix}"))
+
+    subs = []
+    if gakka:
+        subs.append(f'<a class="related-link" href="{href("-gakka")}">学科だけ解く（{gakka}問）</a>')
+    if jitsugi:
+        subs.append(f'<a class="related-link" href="{href("-jitsugi")}">実技だけ解く（{jitsugi}問）</a>')
+    return (
+        '<section class="q-block q-related q-past-play" aria-labelledby="q-past-play-h">'
+        f'<h2 id="q-past-play-h" class="q-h2">この回を通しで解く</h2>'
+        f'<p class="q-past-play-lead">{html.escape(yt)}の全{total}問を、本番と同じ順番（学科 問1から）でアプリで解けます。'
+        "解き終わると正答率と問題ごとの正誤が表示され、間違えた問題だけを解き直せます。"
+        "分野ごとの正答率は「記録・分析」で確認できます（記録はこのブラウザに保存）。</p>"
+        f'<p><a class="q-past-play-btn" href="{href()}">全{total}問を通しで解く</a></p>'
+        + (f'<div class="related-links">{"".join(subs)}</div>' if subs else "")
+        + "</section>"
+    )
+
+
 def _year_page(pages: list[dict], year: int, all_pages: list[dict], base: str, guides: list[dict]) -> tuple[Path, str]:
     rel = Path(f"q/past/y{year}/index.html")
     ex, grade = short_exam_label(), _grade()
@@ -293,15 +323,17 @@ def _year_page(pages: list[dict], year: int, all_pages: list[dict], base: str, g
     yt = _year_text(ps[0])
     gakka = [p for p in ps if _kind(p) == "学科"]
     jitsugi = [p for p in ps if _kind(p) == "実技"]
-    title = f"{ex} 過去問 {yt}（学科{len(gakka)}問・実技{len(jitsugi)}問）全問解説｜{brand_name()}"
+    rw = _reiwa(year)
+    yt_rw = f"{yt}（{rw}）" if rw else yt
+    title = f"{ex} 過去問 {yt_rw} 学科{len(gakka)}問・実技{len(jitsugi)}問 全問解説｜{brand_name()}"
     h1 = f"{ex} 過去問 {yt}（学科・実技 全{len(ps)}問）"
     lead = (
-        f"日本FP協会が{yt}した{grade}FP技能検定の試験問題を、全{len(ps)}問、解答・解説付きで掲載しています。"
+        f"日本FP協会が{yt_rw}した{grade}FP技能検定の試験問題を、全{len(ps)}問、解答・解説付きで掲載しています。"
         f"学科{len(gakka)}問・実技{len(jitsugi)}問を本番と同じ問題番号・順番で並べているので、"
         "上から順に解けば本番1回分の演習になります。分野ごとの問題数は下の表で確認できます。"
     )
     desc = (
-        f"{ex}の過去問（{yt}）全{len(ps)}問を無料で解説。学科{len(gakka)}問・実技{len(jitsugi)}問を"
+        f"{ex}の過去問（{yt_rw}）全{len(ps)}問を無料で解説。学科{len(gakka)}問・実技{len(jitsugi)}問を"
         f"本番と同じ問題番号で掲載し、問題ごとに正解の理由・ほかの選択肢・覚え方を確認できます。"
     )
     fields = [name for _, name in _fields()]
@@ -323,7 +355,8 @@ def _year_page(pages: list[dict], year: int, all_pages: list[dict], base: str, g
         sections.append(_section(rel, f"sec-{len(sections) + 1}", f"{name} {_num_range(sp)}", sp, note))
     other_years = [(p, f"{t}の過去問") for y, p in _hub_paths(all_pages)["years"].items() if y != year for t in [_year_text([q for q in all_pages if q["year"] == y][0])]]
     body = (
-        f'<section class="q-block" aria-labelledby="q-breakdown-h"><h2 id="q-breakdown-h" class="q-h2">分野別の問題数</h2>{breakdown}</section>'
+        _play_block(rel, year, yt, len(ps), len(gakka), len(jitsugi))
+        + f'<section class="q-block" aria-labelledby="q-breakdown-h"><h2 id="q-breakdown-h" class="q-h2">分野別の問題数</h2>{breakdown}</section>'
         + "".join(sections)
         + build_past_index_nav_html(all_pages, rel, current=rel.as_posix())
         + _related_links(rel, [("q/index.html", "過去問一覧（すべての年度）"), *other_years, _app_link(rel)])

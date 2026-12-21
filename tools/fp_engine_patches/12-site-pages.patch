@@ -1,13 +1,39 @@
-diff --git a/site-pages.css b/site-pages.css
-index d94acf54..eb9c6875 100644
 --- a/site-pages.css
 +++ b/site-pages.css
-@@ -6371,3 +6371,43 @@ html:not(.js) .terms-idx-seo-fallback .terms-idx-seo-list a {
+@@ -6371,3 +6371,71 @@
    font-size: var(--fs-sub);
    font-weight: 700;
  }
 +
 +/* ===== FPマスター固有（tools/fp_engine_patches/12-site-pages.patch で再適用） ===== */
++/* 過去問の年度ページ「この回を通しで解く」（tools/past_question_seo.py）：アプリで本番と同じ順番に全問出題する入口 */
++.q-past-play-lead {
++  margin: 0 0 12px;
++  color: var(--text);
++  line-height: 1.75;
++}
++.q-past-play-btn {
++  display: inline-flex;
++  align-items: center;
++  gap: 0.4rem;
++  padding: 0.72rem 1.25rem;
++  background: var(--accent);
++  color: var(--accent-text) !important;
++  border: 1px solid var(--accent);
++  border-radius: 8px;
++  font-weight: 700;
++  text-decoration: none !important;
++  box-shadow: 0 2px 8px var(--accent-shadow);
++}
++.q-past-play-btn::after {
++  content: "→";
++}
++.q-past-play-btn:hover {
++  background: color-mix(in srgb, var(--accent) 88%, #000000);
++}
++.q-past-play .related-links {
++  margin-top: 10px;
++}
 +/* 過去問の入口ページの「分野別の問題数」の表：行見出し（分野名）は黒帯にせず、数字は右寄せ */
 +.q-year-table.q-past-breakdown tbody th {
 +  background: transparent;
