@@ -60,6 +60,12 @@ def parse_correct(raw: str, *, max_choice: int) -> int | None:
     )
 
 
+def past_subject(row: dict) -> str:
+    """学科・実技の区分（アプリは q.subject を優先し、無いと問番号 31 以上を実技とみなす）。"""
+    label = f"{norm(row.get('exam_wareki'))};{norm(row.get('tags'))}"
+    return "jitsugi" if "実技" in label else "gakka"
+
+
 def row_to_obj(row: dict, line_no: int) -> dict | None:
     if norm(row.get("is_invalidated", "")).upper() == "TRUE":
         return None
@@ -106,6 +112,7 @@ def row_to_obj(row: dict, line_no: int) -> dict | None:
         "opts": opts,
         "ans": 0 if cor is None else cor,
         "exp": exp,
+        "subject": past_subject(row),
     }
     # 問題資料（表・親族関係図・土地図）。アプリ側は q.materialsHtml を問題文の下に表示する。
     from tools.build_past_question_pages import build_materials_html
@@ -165,6 +172,7 @@ def input_row_to_obj(row: dict, line_no: int, year: int, qno: int, field: str, q
         "ans": 0,
         "exp": norm(row.get("explanation")) or "（解説は未入力です。）",
         "input": parse_input_answer(qtype, answer, line_no),
+        "subject": past_subject(row),
     }
     if after:
         rest = build_plain_text({**row, "stem": ""})
@@ -270,8 +278,12 @@ def main() -> int:
         return 1
     with DATA_CSV.open(encoding="utf-8-sig", newline="") as f:
         rows = list(csv.DictReader(f))
+    from tools.q_page_seo import past_official_number, past_question_label, past_sort_key, past_year_only
+
     objs: list[dict] = []
     year_labels: dict[int, str] = {}
+    sort_keys: dict[int, tuple] = {}
+    numbered = False
     for i, row in enumerate(rows, start=2):
         o = row_to_obj(row, i)
         if o is None:
@@ -279,8 +291,17 @@ def main() -> int:
         objs.append(o)
         y = o["year"]
         wl = norm(row.get("exam_wareki"))
+        if past_official_number(o["num"], wl) is not None:
+            # 本番どおりの問題番号（site-config.json の pastQuestionNumbering）。アプリは q.label を年度の横に表示する
+            numbered = True
+            o["label"] = past_question_label(o["num"], wl)
+            year_labels.setdefault(y, past_year_only(wl) or f"{y}年")
         if y not in year_labels:
             year_labels[y] = f"{y}年"
+        sort_keys[id(o)] = (y, past_sort_key(o["num"], wl), i)
+    if numbered:
+        # 年度ごとに本番の順番（学科 問1〜 → 実技 問1〜）に並べる。アプリの「順番どおり」はこの並び
+        objs.sort(key=lambda o: sort_keys[id(o)])
 
     practice_objs = load_practice_questions()
     write_practice_js(practice_objs)

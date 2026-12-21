@@ -18,6 +18,11 @@ FP3級 過去問・一問一答の検証済み解説を CSV に反映する。
 
 正解（correct / answer）列は変更しない。解説の正解番号と CSV の正解が
 食い違う場合はエラーで止める。
+
+あわせて、学科の正誤式（一問一答 CSV の公表問題 {年}-05-01〜30）を過去問 CSV の
+問51〜80 として書き出す（sync_truefalse_past）。正誤式も本番の公表問題なので、
+過去問として年度ごとに「学科60問＋実技20問」をそろえて検索に載せるため。
+公式の問番号（学科 問1〜30）への読み替えは site-config.json の pastQuestionNumbering。
 """
 
 from __future__ import annotations
@@ -160,22 +165,97 @@ def apply_ichimon(*, check: bool = False) -> tuple[int, list[str]]:
     changed = _diff_ids(before, rows, lambda r: f"一問一答 {r['id']}")
     if not check:
         _write(ICHIMON_CSV, cols, rows)
-    return n, changed
+    return n, changed, rows
+
+
+# 正誤式（学科 問1〜30）を置く過去問 CSV の問番号の起点（問51〜80）。既存の問1〜50 の URL は変えない。
+TRUEFALSE_QNO_OFFSET = 50
+TRUEFALSE_WAREKI_SUFFIX = "（学科・正誤式）"
+# 本番の解答は「正しい・適切なものは①、誤り・不適切なものは②」。選択肢の番号をそれに合わせる。
+TRUEFALSE_CHOICES = {"○": (1, "○（正しい・適切）"), "×": (2, "×（誤り・不適切）")}
+
+
+def truefalse_past_row(irow: dict, cols: list[str]) -> dict:
+    """一問一答（正誤式）の行 → 過去問 CSV の行（2択の single）。"""
+    m = re.match(r"^(\d{4})-05-(\d{2})$", irow["id"])
+    if not m:
+        raise ValueError(f"{irow['id']}: 正誤式の id の形式が想定外です")
+    year, no = m.group(1), int(m.group(2))
+    answer = irow["answer"].strip()
+    if answer not in TRUEFALSE_CHOICES:
+        raise ValueError(f"{irow['id']}: 正解が ○／× ではありません: {answer!r}")
+    correct, _ = TRUEFALSE_CHOICES[answer]
+    wrong_no = 2 if correct == 1 else 1
+    published = re.sub(r"分$", "", irow.get("source", "").strip()) or f"{year}年5月公表"
+    d = {"c": irow["explanation_correct"], "w": {wrong_no: irow["explanation_opposite"]}, "p": irow["explanation_point"]}
+    for key in ("c", "p"):
+        _check_text(f"{irow['id']}.{key}", d[key])
+    _check_text(f"{irow['id']}.w", d["w"][wrong_no])
+    row = {c: "" for c in cols}
+    row.update(
+        {
+            "exam_year": year,
+            "exam_wareki": f"{published}{TRUEFALSE_WAREKI_SUFFIX}",
+            "question_no": str(TRUEFALSE_QNO_OFFSET + no),
+            "type": "single",
+            "category": irow["category"],
+            "tags": "FP3級;学科;正誤式",
+            "stem": irow["question"],
+            "choice_1": TRUEFALSE_CHOICES["○"][1],
+            "choice_2": TRUEFALSE_CHOICES["×"][1],
+            "correct": str(correct),
+            "is_exempt": "FALSE",
+            "is_invalidated": "FALSE",
+            "note": irow.get("note", ""),
+            # アプリの解説は一問一答と同じ構成（正解の理由・間違えやすいポイント・覚え方）。
+            # 静的ページの「ほかの選択肢」欄は fp_seo_enhance.py が「間違えやすいポイント」に直す。
+            "explanation": compose_ichimon_explanation(answer, d | {"o": d["w"][wrong_no]}).replace(
+                f"正解は{answer}です。", f"正解は{correct}（{answer}）です。", 1
+            ),
+            "explanation_correct": d["c"].strip(),
+            "explanation_choices": f"{wrong_no}:{d['w'][wrong_no].strip()}",
+            "explanation_point": d["p"].strip(),
+        }
+    )
+    return row
+
+
+def sync_truefalse_past(ichimon_rows: list[dict], *, check: bool = False) -> tuple[int, list[str]]:
+    cols, rows = _read(PAST_CSV)
+    before = {(r["exam_year"], r["question_no"]): r for r in rows}
+    kept = [r for r in rows if TRUEFALSE_WAREKI_SUFFIX not in r.get("exam_wareki", "")]
+    new_rows = [truefalse_past_row(r, cols) for r in ichimon_rows if re.match(r"^\d{4}-05-\d{2}$", r["id"])]
+    clash = {(r["exam_year"], r["question_no"]) for r in kept} & {(r["exam_year"], r["question_no"]) for r in new_rows}
+    if clash:
+        raise ValueError(f"正誤式の問番号が既存の過去問と重なります: {sorted(clash)[:5]}")
+    merged = sorted(kept + new_rows, key=lambda r: (int(r["exam_year"]), int(r["question_no"])))
+    changed = [
+        f"{r['exam_year']}年 正誤式 問{int(r['question_no']) - TRUEFALSE_QNO_OFFSET}"
+        for r in new_rows
+        if before.get((r["exam_year"], r["question_no"])) != r
+    ]
+    if len(merged) != len(rows):
+        changed.append(f"過去問 CSV の行数 {len(rows)} → {len(merged)}")
+    if not check:
+        _write(PAST_CSV, cols, merged)
+    return len(new_rows), changed
 
 
 def main() -> int:
     check = "--check" in sys.argv[1:]
     n_past, ch_past = apply_past(check=check)
-    n_ichi, ch_ichi = apply_ichimon(check=check)
+    n_ichi, ch_ichi, ichimon_rows = apply_ichimon(check=check)
+    n_tf, ch_tf = sync_truefalse_past(ichimon_rows, check=check)
     if check:
-        changed = ch_past + ch_ichi
+        changed = ch_past + ch_ichi + ch_tf
         if changed:
             print("CSV が正本と異なります（python3 tools/apply_fp3_reviewed_explanations.py で反映）: " + "、".join(changed[:20]))
             return 1
-        print(f"一致: 過去問 {n_past} 問・一問一答 {n_ichi} 問")
+        print(f"一致: 過去問 {n_past} 問・一問一答 {n_ichi} 問・過去問（正誤式）{n_tf} 問")
         return 0
     print(f"past_questions.csv: {n_past} 問を反映（うち変更 {len(ch_past)} 問）")
     print(f"ichimon_questions.csv: {n_ichi} 問を反映（うち変更 {len(ch_ichi)} 問）")
+    print(f"past_questions.csv: 正誤式 {n_tf} 問を過去問（問{TRUEFALSE_QNO_OFFSET + 1}〜）として反映（うち変更 {len(ch_tf)} 件）")
     return 0
 
 

@@ -297,5 +297,13 @@
       "url": "https://www.jafp.or.jp/exam/",
       "description": "FP2級・FP3級技能検定の受験案内・申込・試験範囲。"
     }
-  ]
+  ],
+  "pastQuestionNumbering": {
+    "_note": "過去問 CSV の問番号を公式の問番号へ読み替える（exam_wareki に contains を含む行に offset を足す）。CSV の問1〜30＝学科 問31〜60（三答択）、問31〜50＝実技 問1〜20、問51〜80＝学科 問1〜30（正誤式）。URL（q01〜）は変えない。",
+    "rules": [
+      { "contains": "正誤式", "kind": "学科", "offset": -50 },
+      { "contains": "三答択", "kind": "学科", "offset": 30 },
+      { "contains": "実技", "kind": "実技", "offset": -30 }
+    ]
+  }
 }

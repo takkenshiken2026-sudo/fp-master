@@ -6371,3 +6371,71 @@ html:not(.js) .terms-idx-seo-fallback .terms-idx-seo-list a {
   font-size: var(--fs-sub);
   font-weight: 700;
 }
+
+/* ===== FPマスター固有（tools/fp_engine_patches/12-site-pages.patch で再適用） ===== */
+/* 過去問の年度ページ「この回を通しで解く」（tools/past_question_seo.py）：アプリで本番と同じ順番に全問出題する入口 */
+.q-past-play-lead {
+  margin: 0 0 12px;
+  color: var(--text);
+  line-height: 1.75;
+}
+.q-past-play-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.72rem 1.25rem;
+  background: var(--accent);
+  color: var(--accent-text) !important;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  font-weight: 700;
+  text-decoration: none !important;
+  box-shadow: 0 2px 8px var(--accent-shadow);
+}
+.q-past-play-btn::after {
+  content: "→";
+}
+.q-past-play-btn:hover {
+  background: color-mix(in srgb, var(--accent) 88%, #000000);
+}
+.q-past-play .related-links {
+  margin-top: 10px;
+}
+/* 過去問の入口ページの「分野別の問題数」の表：行見出し（分野名）は黒帯にせず、数字は右寄せ */
+.q-year-table.q-past-breakdown tbody th {
+  background: transparent;
+  color: var(--ink) !important;
+  white-space: normal;
+}
+.q-year-table.q-past-breakdown td {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 760px) {
+  /* 過去問の入口ページ（年度別・学科／実技別・分野別：tools/past_question_seo.py）は、
+     スマホでも見出しとリード文を表示する（過去問一覧はスマホで一覧を先に見せるため隠している） */
+  .q-past-hub-page .site-page-main > h1,
+  .q-past-hub-page .site-page-lead {
+    display: block;
+  }
+  /* 過去問一覧の表：分野名が折り返されず隣の列に重なっていた（後ろの .q-index-page .q-year-table-cat が
+     スマホ用の文字サイズを上書きし、.q-year-table-cat の nowrap も残っていたため） */
+  .q-index-page .q-year-table-cat {
+    white-space: normal;
+    font-size: 10px;
+  }
+  /* 問番号が「学科 問16」のように長いと列からはみ出すため、「学科／問16」の2行に折り返す */
+  .q-index-page .q-year-table-no a {
+    white-space: normal;
+    word-break: keep-all;
+  }
+  /* 分野別の問題数の表は、問題一覧用の列幅（14%・24%・62%）を使わず分野名の列を広く取る */
+  .q-index-page .q-year-table.q-past-breakdown th,
+  .q-index-page .q-year-table.q-past-breakdown td {
+    width: auto;
+  }
+  .q-index-page .q-year-table.q-past-breakdown th:nth-child(1),
+  .q-index-page .q-year-table.q-past-breakdown td:nth-child(1) {
+    width: 46%;
+  }
+}

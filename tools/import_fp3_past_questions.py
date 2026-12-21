@@ -30,6 +30,8 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from tools.fp3_family_trees import source_id_to_diagram_id
+from tools.fp_table_parser import normalize_jp_linebreaks
+from tools.past_question_text import clean_past_row_fields
 
 DEFAULT_GAKKA = Path.home() / "Desktop/FP3級学科過去問データ/fp3_gakka_past_questions_all.json"
 DEFAULT_JITSUGI = Path.home() / "Desktop/FP3級実技過去問データ/fp3_jitsugi_past_questions_all.json"
@@ -84,7 +86,9 @@ ICHIMON_COLUMNS = [
     "note",
 ]
 
-WAREKI = {2024: "令和6年度", 2025: "令和7年度", 2026: "令和8年度"}
+# 年度の表示。CBT の公表問題は毎年5月に公表される1回分なので「2025年5月公表」と表示する（日本FP協会の表記）。
+# site-config.json の pastQuestionNumbering は後ろの（学科・正誤式）（学科・三答択）（実技）で公式の問番号へ読み替える。
+WAREKI = {2024: "2024年5月公表", 2025: "2025年5月公表", 2026: "2026年5月公表"}
 
 
 def norm(s: object) -> str:
@@ -156,7 +160,8 @@ def gakka_to_ichimon_row(q: dict) -> dict:
     published = norm(q.get("published"))
     return {
         "id": f"{year}-05-{qno:02d}",
-        "question": norm(q.get("prompt")),
+        # PDF由来の行の途中の改行（「毎\n年」など）を結合する。残すとページの説明文・抜粋に空白が入る
+        "question": normalize_jp_linebreaks(norm(q.get("prompt"))),
         "answer": norm(q.get("answer")),
         "explanation": norm(q.get("explanation")),
         "explanation_summary": "",
@@ -222,7 +227,8 @@ def mc_to_past_row(
     )
     for i, ch in enumerate(choices[:4], start=1):
         row[f"choice_{i}"] = norm(ch.get("text"))
-    return row
+    # FP2級の取り込みと同じく、PDF由来の行の途中の改行を結合する（tools/past_question_text.py）
+    return clean_past_row_fields(row)
 
 
 def build_diagram_manifest(jitsugi: list[dict]) -> list[dict]:
