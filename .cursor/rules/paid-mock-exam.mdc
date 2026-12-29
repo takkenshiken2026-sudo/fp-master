@@ -16,6 +16,8 @@ globs:
 - **05番**（弱点04の次）+ **結果画面**スコア下 CTA。位置・クラス名はテンプレに合わせる
 - バナー色は **`--paid-mock-accent`（#c0392b）**。サイト `theme.accent` は使わない
 - 外部リンク: `target="_blank"` + `rel="noopener noreferrer"`
+- 価格・回数は note の商品と一致させる。未確認なら `priceLabel`・`scoreMeta` は空（推測で書かない）
+- FPマスターは過去問の静的ページにも案内を入れる（`tools/fp_seo_enhance.py` の `add_paid_mock_promos`）
 
 ## 設定
 

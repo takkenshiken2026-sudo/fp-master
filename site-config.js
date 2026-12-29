@@ -157,13 +157,11 @@ window.SITE_CONFIG = {
       "legacyGlossaryCat": "inheritance"
     }
   ],
-  "coursePromo": {
-    "url": "https://px.a8.net/svt/ejp?a8mat=4B3TF0+DUXI7E+408S+BW0YB&a8ejpredirect=https%3A%2F%2Fonsuku.jp%2Ftraining%2Ffp3",
-    "modeTitle": "オンスク.JP FP3級講座",
-    "modePurpose": "スマホで動画＋演習338問を回したい",
-    "priceLabel": "月額1,078円〜",
-    "tagLabel": "PR",
-    "footnote": "※ オンスク.JP公式サイトへ移動します。料金・受講条件は申込前に各ページでご確認ください。",
-    "lpUrl": "https://onsuku.jp/training/fp3"
+  "paidMockExam": {
+    "url": "https://note.com/shikaku_master",
+    "modeTitle": "FP3級 予想模試",
+    "modePurpose": "本番形式で実力を確認したい",
+    "scoreLead": "本番形式の予想模試",
+    "footnote": "※ note で販売する有料コンテンツです。サイト内の無料演習とは別の商品です。価格・内容は note のページでご確認ください。"
   }
 };

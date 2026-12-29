@@ -21,6 +21,7 @@
 | 10-q_similar_questions.patch | tools/q_similar_questions.py | 類題カードの問題番号を「学科 問31」表記に。問題文が同じもの（過去問の正誤式と同じ内容の一問一答）は類題に出さない |
 | 11-glossary_past_questions.patch | tools/glossary_past_questions.py | 用語ページの「この用語が出た過去問」の問題番号を「学科 問31」表記に |
 | 12-site-pages.patch | site-pages.css | スマホで過去問の入口ページの見出し・リード文を表示、過去問一覧の表で分野名・問題番号が隣の列に重なる不具合を修正、年度ページの「この回を通しで解く」ボタン・分野別の問題数の表の見た目 |
+| 13-site_config.patch | tools/site_config.py | 有料模試（note）の注記 `paidMockExam.footnote` を `site-config.js` へ渡す（アプリの 05番・結果画面に「有料・別商品」の注記を出すため。docs/paid-mock-exam.md） |
 
 ## テンプレ同期のあとにやること
 
