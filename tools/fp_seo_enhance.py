@@ -948,6 +948,106 @@ def add_source_notes(tree: Path) -> int:
 
 
 # ---------------------------------------------------------------------------
+# 5d. 有料模試（note）への案内を過去問ページに入れる
+# ---------------------------------------------------------------------------
+# アプリ（index.html）の 05番・結果画面と同じく、site-config.json の paidMockExam を正本にする
+# （docs/paid-mock-exam.md）。url が空なら入れない。
+# 検索から来る人は過去問の個別ページ・入口ページに着地するため、アプリだけでは案内が届かない。
+#   個別ページ：解説の直後（用語・類似の問題より前）
+#   年度別ページ：「この回を通しで解く」の直後
+#   過去問一覧・学科／実技別・分野別：「年度・区分・分野から選ぶ」の直前
+# 文字の色は有料模試の共通色（--paid-mock-accent: #c0392b）。サイトの theme.accent は使わない。
+# ページ種類別 CSS の未使用ルール削除の影響を受けないよう、見た目は style 属性で持たせる。
+
+Q_PAID_MARK = 'class="q-paid-mock"'
+_PAID_BLOCK_RE = re.compile(r'<aside class="q-paid-mock".*?</aside>\n  ', re.S)
+PAID_ACCENT = "#c0392b"
+
+
+def paid_mock_config(site: str) -> dict[str, str] | None:
+    path = ROOT / site / "site-config.json" if site else ROOT / "site-config.json"
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8")).get("paidMockExam")
+    except (OSError, ValueError):
+        return None
+    if not isinstance(raw, dict) or not str(raw.get("url") or "").strip():
+        return None
+    cfg = {k: str(v).strip() for k, v in raw.items() if isinstance(v, str) and not k.startswith("_")}
+    cfg.setdefault("modeTitle", "予想模試")
+    cfg.setdefault("scoreLead", "本番形式の予想模試")
+    if not cfg.get("footnote"):
+        cfg["footnote"] = "※ note で販売する有料コンテンツです。サイト内の無料演習とは別の商品です。"
+    return cfg
+
+
+def paid_mock_html(cfg: dict[str, str], lead: str) -> str:
+    price = f" {html_escape(cfg['priceLabel'])}" if cfg.get("priceLabel") else ""
+    meta = " · ".join(html_escape(x) for x in (cfg.get("scoreMeta"), cfg.get("priceLabel"), "note") if x)
+    label = f"{cfg['modeTitle']}（有料・note{'・' + cfg['priceLabel'] if cfg.get('priceLabel') else ''}）"
+    return (
+        f'<aside {Q_PAID_MARK} aria-label="有料の予想模試のご案内" '
+        'style="margin:1.75rem 0;padding:1rem 1.1rem;border:1px solid #ebc0bb;border-radius:10px;background:#fcf1f0">'
+        f'<p style="margin:0 0 .6rem;font-size:.92rem;line-height:1.7;color:#1f2328">{lead}</p>'
+        f'<a href="{html_escape(cfg["url"])}" target="_blank" rel="noopener noreferrer" aria-label="{html_escape(label)}" '
+        'style="display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;padding:.75rem .9rem;border:1px solid #e0a39c;'
+        'border-radius:8px;background:#fff;text-decoration:none;color:inherit">'
+        f'<span style="font-size:.72rem;font-weight:700;background:{PAID_ACCENT};color:#fff;padding:.15rem .5rem;'
+        f'border-radius:4px;letter-spacing:.04em">有料{price}</span>'
+        '<span style="flex:1;min-width:10rem">'
+        f'<span style="display:block;font-weight:700;color:#1f2328;line-height:1.4">{html_escape(cfg["modeTitle"])}</span>'
+        f'<span style="display:block;font-size:.8rem;color:#5b6470">{meta}</span></span>'
+        f'<span style="font-size:.88rem;font-weight:700;color:{PAID_ACCENT};white-space:nowrap">詳細 ↗</span></a>'
+        f'<p style="margin:.55rem 0 0;font-size:.78rem;line-height:1.6;color:#5b6470">{html_escape(cfg["footnote"])}</p>'
+        "</aside>\n  "
+    )
+
+
+def add_paid_mock_promos(tree: Path) -> int:
+    """過去問の個別ページと入口ページに有料模試の案内を入れる。戻り値: 入れたページ数。"""
+    n = 0
+    for site in ("", "fp2"):
+        qdir = (tree / site if site else tree) / "q"
+        cfg = paid_mock_config(site)
+        if not qdir.is_dir():
+            continue
+        lead_q = lead_hub = ""
+        if cfg:
+            sl = html_escape(cfg["scoreLead"])
+            lead_q = f"この問題の解き方を確認したら、<strong>{sl}</strong>で本番前の仕上がりを確かめませんか？"
+            lead_hub = f"公表された過去問を解き終えたら、<strong>{sl}</strong>で本番前の仕上がりを確かめませんか？"
+        pages = sorted(qdir.glob("past/y*/q*/index.html"))
+        hubs = [qdir / "index.html", *sorted(qdir.glob("past/*/index.html")), *sorted(qdir.glob("past/field/*/index.html"))]
+        for p in pages + hubs:
+            if not p.is_file():
+                continue
+            page = p.read_text(encoding="utf-8")
+            base = _PAID_BLOCK_RE.sub("", page) if Q_PAID_MARK in page else page
+            new = base
+            if cfg and "noindex" not in base[:3000]:
+                if p in pages:
+                    anchors = (f"<section {Q_TERMS_CLASS}", '<section class="q-block q-similar"', '<section class="q-block q-related"')
+                    pos = min((i for i in (base.find(a) for a in anchors) if i >= 0), default=-1)
+                    lead = lead_q
+                else:
+                    play = base.find('<section class="q-block q-related q-past-play"')
+                    if play >= 0:
+                        end = base.find("</section>", play)
+                        pos = end + len("</section>") if end >= 0 else -1
+                    else:
+                        pos = base.find('<section class="q-block q-related q-past-nav"')
+                        if pos < 0:
+                            pos = base.find('<section class="q-block q-related"')
+                    lead = lead_hub
+                if pos >= 0:
+                    new = base[:pos] + paid_mock_html(cfg, lead) + base[pos:]
+            if new != page:
+                p.write_text(new, encoding="utf-8")
+            if Q_PAID_MARK in new:
+                n += 1
+    return n
+
+
+# ---------------------------------------------------------------------------
 # 6. 共通 CSS をページの種類ごとに軽くする（公開用だけ）
 # ---------------------------------------------------------------------------
 # site-pages.css（約150KB）・seo-editorial.css は全ページ共通で、描画前に全部読み込む必要がある。
@@ -1090,6 +1190,7 @@ def process_tree(tree: Path) -> dict[str, int]:
     stats["q_links"], stats["q_topic"] = enhance_question_pages(tree)
     stats["q_law"] = add_law_change_notes(tree)
     stats["q_source"] = add_source_notes(tree)
+    stats["q_paid"] = add_paid_mock_promos(tree)
     canon = canonical_paths(tree)
     for p in iter_html(tree):
         t = p.read_text(encoding="utf-8")
@@ -1121,7 +1222,7 @@ def apply_all() -> None:
         s = process_tree(tree)
         label = "public_site" if tree == PUBLIC else "リポジトリ直下"
         print(
-            f"  {label}: アプリ {s['spa']} 件・用語 {s['terms']} ページ・問題（用語リンク {s['q_links']}／論点名 {s['q_topic']}／法改正の注記 {s['q_law']}／出典 {s['q_source']}）"
+            f"  {label}: アプリ {s['spa']} 件・用語 {s['terms']} ページ・問題（用語リンク {s['q_links']}／論点名 {s['q_topic']}／法改正の注記 {s['q_law']}／出典 {s['q_source']}／有料模試の案内 {s['q_paid']}）"
             f"・フォント {s['fonts']} ページ・内部リンク {s['links']} 箇所を処理"
         )
         if tree == PUBLIC:
@@ -1210,6 +1311,22 @@ def check() -> list[str]:
                 no_source.append(p.relative_to(tree).as_posix())
     if no_source:
         errors.append(f"出典の表記がない過去問ページが {len(no_source)} 件あります（例：{no_source[0]}）")
+    # 有料模試（note）の案内：設定があるサイトだけ、個別ページと入口ページに入っていること
+    for site in ("", "fp2"):
+        qdir = (tree / site if site else tree) / "q"
+        cfg = paid_mock_config(site)
+        for rel in ("past/y2025/q01/index.html", "past/y2025/index.html", "past/gakka/index.html", "index.html"):
+            f = qdir / rel
+            if not f.is_file():
+                continue
+            t = f.read_text(encoding="utf-8")
+            name = f.relative_to(tree).as_posix()
+            if cfg and Q_PAID_MARK not in t:
+                errors.append(f"{name}: 有料模試の案内がありません（site-config.json の paidMockExam を確認）")
+            elif not cfg and Q_PAID_MARK in t:
+                errors.append(f"{name}: paidMockExam が未設定なのに有料模試の案内が残っています")
+            elif cfg and 'target="_blank" rel="noopener noreferrer"' not in _PAID_BLOCK_RE.search(t).group(0):
+                errors.append(f"{name}: 有料模試の案内のリンクに target/rel がありません")
     if blocking:
         errors.append(f"描画を止める Google Fonts の読み込みが {blocking} ページに残っています")
     if noncanon:

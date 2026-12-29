@@ -735,6 +735,7 @@ details.rich-detail summary{display:none}
 .score-paid-mock-strip-body{flex:1;min-width:180px}
 .score-paid-mock-strip-title{display:block;font-size:var(--fs-body);font-weight:700;color:var(--text);margin-bottom:2px;line-height:1.35}
 .score-paid-mock-strip-meta{font-size:var(--fs-caption);color:var(--text2)}
+.score-paid-mock-footnote{font-size:var(--fs-caption);color:var(--text2);margin-top:8px;line-height:1.55}
 .score-paid-mock-strip-cta{font-size:var(--fs-sub);font-weight:700;color:var(--paid-mock-accent);flex-shrink:0;white-space:nowrap}
 
 /* ===== DASHBOARD ===== */
@@ -7814,10 +7815,16 @@ function getPaidMockExamConfig(){
     url: String(cfg.url).trim(),
     modeTitle: String(cfg.modeTitle||'予想模試').trim(),
     modePurpose: String(cfg.modePurpose||'本番形式で実力確認したい').trim(),
-    priceLabel: String(cfg.priceLabel||'¥590').trim(),
-    scoreMeta: String(cfg.scoreMeta||'PDF').trim(),
+    // 価格・形式は note の商品と一致させる。未設定なら表示しない（推測の既定値を出さない）
+    priceLabel: String(cfg.priceLabel||'').trim(),
+    scoreMeta: String(cfg.scoreMeta||'').trim(),
     scoreLead: String(cfg.scoreLead||'本番形式の予想模試').trim(),
+    footnote: String(cfg.footnote||'※ note で販売する有料コンテンツです。サイト内の無料演習とは別の商品です。').trim(),
   };
+}
+
+function paidMockLabel(m){
+  return `${m.modeTitle}（有料・note${m.priceLabel?'・'+m.priceLabel:''}）`;
 }
 
 function injectPaidMockExamCard(modeList){
@@ -7825,16 +7832,17 @@ function injectPaidMockExamCard(modeList){
   if(!m.url) return;
   const wrapper=document.createElement('div');
   wrapper.id='paid-mock-inject';
-  const label=`${m.modeTitle}（有料・note・${m.priceLabel}）`;
+  const label=paidMockLabel(m);
   wrapper.innerHTML=`
     <a class="mode-card-v2 mode-card-v2--paid" href="${escapeAttr(m.url)}" target="_blank" rel="noopener noreferrer" aria-label="${escapeAttr(label)}">
       <div class="mode-num-v2 mode-num-v2--paid">05</div>
       <div class="mode-body-v2">
-        <div class="mode-purpose-v2 mode-purpose-v2--paid">${escapeAttr(m.modePurpose)} <span class="mode-paid-tag">有料 ${escapeAttr(m.priceLabel)}</span></div>
+        <div class="mode-purpose-v2 mode-purpose-v2--paid">${escapeAttr(m.modePurpose)} <span class="mode-paid-tag">有料${m.priceLabel?' '+escapeAttr(m.priceLabel):''}</span></div>
         <div class="mode-title-v2">${escapeAttr(m.modeTitle)}</div>
       </div>
       <div class="mode-arrow-v2 mode-arrow-v2--ext" aria-hidden="true">↗</div>
-    </a>`;
+    </a>
+    ${m.footnote?`<p class="mode-course-footnote">${escapeAttr(m.footnote)}</p>`:''}`;
   modeList.appendChild(wrapper);
 }
 
@@ -7856,7 +7864,8 @@ function renderScorePaidMockPromo(opts){
     wrap.innerHTML='';
     return;
   }
-  const label=`${m.modeTitle}（有料・note・${m.priceLabel}）`;
+  const label=paidMockLabel(m);
+  const meta=[m.scoreMeta,m.priceLabel,'note'].filter(Boolean).map(escapeAttr).join(' · ');
   const leadHtml=opts.leadHtml!=null?opts.leadHtml:scorePaidMockLeadHtml(m,opts.variant);
   wrap.hidden=false;
   wrap.innerHTML=`
@@ -7865,10 +7874,11 @@ function renderScorePaidMockPromo(opts){
       <span class="score-paid-mock-strip-tag">有料</span>
       <span class="score-paid-mock-strip-body">
         <span class="score-paid-mock-strip-title">${escapeAttr(m.modeTitle)}</span>
-        <span class="score-paid-mock-strip-meta">${escapeAttr(m.scoreMeta)} · ${escapeAttr(m.priceLabel)} · note</span>
+        <span class="score-paid-mock-strip-meta">${meta}</span>
       </span>
       <span class="score-paid-mock-strip-cta">詳細 ↗</span>
-    </a>`;
+    </a>
+    ${m.footnote?`<p class="score-paid-mock-footnote">${escapeAttr(m.footnote)}</p>`:''}`;
 }
 window.renderScorePaidMockPromo=renderScorePaidMockPromo;
 

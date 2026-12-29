@@ -13,6 +13,21 @@
 |------|------|
 | **問題を解く**（`quiz-start`） | モード一覧 **05番**。04=弱点集中の直後 |
 | **結果画面**（`page-score`） | スコア下ボタン群の**下**。区切り線 + CTA ストリップ |
+| **一問一答の結果画面** | 同上（`ichi-score-paid-mock-wrap`） |
+
+### FPマスター固有：過去問の静的ページ
+
+検索から来る人の多くは過去問の個別ページ・入口ページに着地し、アプリまで進まない。そこで FPマスターでは
+`tools/fp_seo_enhance.py`（`add_paid_mock_promos`・テンプレ同期の対象外）が、同じ `paidMockExam` の設定で次のページにも案内を入れる。
+
+| ページ | 位置 |
+|--------|------|
+| 過去問の個別ページ（`q/past/y*/q*/`・FP2級は `fp2/q/past/…`） | 解説の直後（「この問題に出てくる用語」「類似の問題」より前） |
+| 年度別ページ（`q/past/y*/`） | 「この回を通しで解く」の直後 |
+| 過去問一覧・学科／実技別・分野別 | 「年度・区分・分野から選ぶ」の直前 |
+
+ページ種類別 CSS の未使用ルール削除に影響されないよう、見た目は style 属性で持たせている（色は `#c0392b`）。
+`url` を空にしてビルドすると案内は消える。`fp_seo_enhance.py --check` が、設定ありで案内がない・設定なしで案内が残っている・リンクに `target`/`rel` がない場合にビルドを止める。
 
 番号・レイアウト・CSS クラス名はサイト間で揃える。文言だけ `site-config.json` で差し替え。
 
@@ -49,10 +64,10 @@
 | `url` | ○ | note 記事 URL。空なら非表示 |
 | `modeTitle` | ○ | 05番カード見出し・結果 CTA タイトル |
 | `modePurpose` | ○ | 05番カードの一行説明（目的） |
-| `priceLabel` | ○ | 例: `¥590`（タグ・メタに表示） |
-| `scoreMeta` | 推奨 | 結果 CTA のサブ行（例: `PDF・3回` / `35問×2`） |
+| `priceLabel` | 推奨 | 例: `¥590`（タグ・メタに表示）。**空なら価格を表示しない**（推測の既定値は出さない） |
+| `scoreMeta` | 推奨 | 結果 CTA のサブ行（例: `PDF・3回` / `35問×2`）。空なら表示しない |
 | `scoreLead` | 推奨 | 結果 CTA リード文の `<strong>` 内（例: `本番同形式の35問`） |
-| `footnote` | ○ | 05番下・CTA 下の注記（価格・別商品である旨） |
+| `footnote` | ○ | 05番下・結果 CTA 下・過去問ページの案内の下の注記（有料・別商品である旨）。空でも既定の文言を出す |
 
 `site-config.js` は `python3 tools/site_config.py`（または `build_all` 内）で JSON から再生成する。
 
@@ -75,13 +90,18 @@
    - **管業・乙4**: `bash tools/sync_gh_pages_branch.sh`（対象 repo 内）
    - **その他**: `main` push → GitHub Actions
 
-note URL だけ差し替える場合:
+note URL だけ差し替える場合（FPマスター：級ごとに指定。url の行だけ書き換える）:
 
 ```bash
-python3 tools/set_paid_mock_exam_url.py 'https://note.com/shikaku_master/n/xxxxxxxxxxxx'
+python3 tools/set_paid_mock_exam_url.py fp3 'https://note.com/shikaku_master/n/xxxxxxxxxxxx'
+python3 tools/set_paid_mock_exam_url.py fp2 'https://note.com/shikaku_master/n/yyyyyyyyyyyy'
+python3 tools/fp_site_build.py
 ```
 
-（`site-config.json` の `paidMockExam` ブロックが前提）
+（`site-config.json`・`fp2/site-config.json` の `paidMockExam` ブロックが前提）
+
+FPマスターでは `tools/site_config.py`（テンプレ共通）が `footnote` を `site-config.js` へ渡すよう修正しており、
+`tools/fp_engine_patches/13-site_config.patch` で同期後も再適用される。
 
 ## 文言の例
 

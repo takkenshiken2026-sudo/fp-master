@@ -305,5 +305,15 @@
       { "contains": "三答択", "kind": "学科", "offset": 30 },
       { "contains": "実技", "kind": "実技", "offset": -30 }
     ]
+  },
+  "paidMockExam": {
+    "_note": "note の有料予想模試への導線（docs/paid-mock-exam.md）。url は商品記事の URL にする（tools/set_paid_mock_exam_url.py）。priceLabel・scoreMeta は note の商品と一致させ、未確認なら空のまま（空なら価格・形式は表示しない）。",
+    "url": "https://note.com/shikaku_master",
+    "modeTitle": "FP3級 予想模試",
+    "modePurpose": "本番形式で実力を確認したい",
+    "priceLabel": "",
+    "scoreMeta": "",
+    "scoreLead": "本番形式の予想模試",
+    "footnote": "※ note で販売する有料コンテンツです。サイト内の無料演習とは別の商品です。価格・内容は note のページでご確認ください。"
   }
 }
