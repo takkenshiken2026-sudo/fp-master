@@ -385,6 +385,13 @@ h2.section-label .tip-icon{width:13px;height:13px;font-size:9px}
 .ichi-score-summary strong{font-family:var(--mono);font-size:18px;color:var(--text);margin-left:6px}
 .ichi-score-btns{display:flex;flex-direction:column;gap:10px}
 .score-paid-mock-wrap.ichi-score-paid-mock-wrap{text-align:left;max-width:480px;margin:16px auto 20px}
+/* PC の結果画面：一問一答も過去問と同じ幅（800px）にそろえ、案内は幅いっぱい、ボタン2つは横並びで同じ幅 */
+@media(min-width:701px){
+  .ichi-score-wrap{max-width:800px;margin-left:auto;margin-right:auto}
+  .score-paid-mock-wrap.ichi-score-paid-mock-wrap{max-width:none}
+  .ichi-score-btns,.score-btns{flex-direction:row;flex-wrap:nowrap}
+  .ichi-score-btns>button,.score-btns>button{flex:1 1 0;min-width:0;min-height:48px;padding:13px;font-size:15px;text-align:center}
+}
 .mode-card-v2{background:#fff;border:1.5px solid var(--border2);border-radius:var(--r2);padding:16px 20px;cursor:pointer;display:flex;align-items:center;gap:16px;box-shadow:var(--sh);transition:all .18s}
 .mode-card-v2:hover{box-shadow:var(--sh2);border-color:var(--text2);transform:translateY(-1px);background:var(--bg3)}
 .mode-num-v2{font-size:12px;font-family:var(--mono);color:var(--text3);flex-shrink:0;width:20px;text-align:center}
@@ -1936,13 +1943,13 @@ body.is-solving .site-footer{display:none!important}
       <h2 class="section-label">分野を選ぶ</h2>
       <div class="field-chips" id="field-chips"></div>
 
-      <button type="button" class="btn-primary config-start-btn" onclick="beginQuiz()">スタート</button>
-
       <h2 class="section-label">出題順</h2>
-      <div class="count-btns count-btns--stack-mobile" style="margin-bottom:22px">
+      <div class="count-btns count-btns--stack-mobile" style="margin-bottom:16px">
         <button class="count-btn"    id="order-seq" onclick="selOrder('seq')">最初から解く</button>
         <button class="count-btn on" id="order-rnd" onclick="selOrder('rnd')">ランダムに解く</button>
       </div>
+
+      <button type="button" class="btn-primary config-start-btn" onclick="beginQuiz()">スタート</button>
 
       <div style="font-size:12px;color:var(--text3);background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:8px 12px;margin-top:16px;line-height:1.65">
         ※ 掲載問題は、公式過去問そのものではなく、著作権上の配慮と最新法令への対応のため問題文・選択肢を編集した「過去問形式」の演習問題です。試験本番の原文・合格基準・試験日程などは<a href="https://www.jafp.or.jp/" target="_blank" rel="noopener" style="color:var(--text2);text-decoration:underline">日本FP協会（公式）</a>等の公式情報を、法令・税制の原文は<a href="https://www.nta.go.jp/" target="_blank" rel="noopener" style="color:var(--text2);text-decoration:underline">国税庁</a>等のウェブサイトをご確認ください。
@@ -6548,7 +6555,7 @@ function buildRecommendedReviewQueue(u, allQ, fieldScores){
   return pool.slice(0,pickRecommendedReviewTakeCount(pool.length));
 }
 function buildReviewRecommendationHTML(scores, queueLen){
-  if(!queueLen) return '';
+  if(!queueLen) return '<p class="review-section-empty" role="status">問題を解くと、間違えやすい論点をここにおすすめとして表示します。</p>';
   return `<div class="review-rec-block"><button type="button" class="review-rec-btn" id="btn-review-rec-start" onclick="startRecommendedReviewQuiz()">おすすめの${queueLen}問を解く</button></div>`;
 }
 function startRecommendedReviewQuiz(){
