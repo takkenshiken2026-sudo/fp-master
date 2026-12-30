@@ -43,6 +43,30 @@ def _snippet(text: str) -> str:
     return html.escape(first[:24])
 
 
+_FOLDED_EXP_RE = re.compile(
+    r'class="q-exp-summary"[^>]*>(.*?)</p>.*?<details class="q-exp-more".*?</summary>'
+    r'(?:<section class="q-exp-section" aria-labelledby="q-exp-correct-h"><h3[^>]*>[^<]*</h3><p>(.*?)</p>)?',
+    re.S,
+)
+
+
+def _exp_shown(page: str, correct: str) -> bool:
+    """検証済み解説の冒頭がページにあるか。解説を「一文＋折りたたみ」にしたページ（fp_seo_enhance.py）は、
+    一文の説明と「正解の理由」の残りをつないだ本文で確かめる。"""
+    snip = _snippet(correct)
+    if snip in page:
+        return True
+    m = _FOLDED_EXP_RE.search(page)
+    if not m:
+        return False
+    summary = html.unescape(re.sub(r"<[^>]+>", "", m.group(1) or "")).replace("\n", "")
+    rest = html.unescape(re.sub(r"<[^>]+>", "", m.group(2) or "")).replace("\n", "")
+    # 「本問は『…』を選びます。」の前置きは、一文の説明のあと詳しい解説の先頭に回している
+    intro = re.match(r"本問は「[^」]*」を選びます。", rest)
+    joined = intro.group(0) + summary + rest[intro.end():] if intro else summary + rest
+    return html.unescape(snip).replace("\n", "") in joined
+
+
 def _has_materials(diagram_id: str) -> bool:
     """図表 JSON に表示する中身があるか（公表問題に資料がない問は sections が空）。"""
     path = ROOT / "data" / "question_diagrams" / f"{diagram_id}.json"
@@ -104,7 +128,7 @@ def main() -> int:
                 errors.append(f"{label}: アプリ用データに資料（materialsHtml）がありません")
         # --- 2. 検証済み解説（過去問） ---
         if r.get("explanation_correct") and r.get("explanation_point"):
-            if "覚え方・注意点" not in text or _snippet(r["explanation_correct"]) not in text:
+            if "覚え方・注意点" not in text or not _exp_shown(text, r["explanation_correct"]):
                 errors.append(f"{label}: 検証済みの解説がそのまま表示されていません")
 
     # FP2級 過去問（data/fp2_past_explanations/ → 取り込み時に fp2/data/past_questions.csv へ反映）
@@ -119,7 +143,7 @@ def main() -> int:
         text = page.read_text(encoding="utf-8") if page.is_file() else ""
         if not text:
             errors.append(f"FP2級 {year}年 第{qno}問: 静的ページがありません")
-        elif "覚え方・注意点" not in text or _snippet(r["explanation_correct"]) not in text:
+        elif "覚え方・注意点" not in text or not _exp_shown(text, r["explanation_correct"]):
             errors.append(f"FP2級 {year}年 第{qno}問: 検証済みの解説がそのまま表示されていません")
     # FP2級 実技（data/fp2_jitsugi/ → 問61〜100）：公式の正解・資料の画像が表示されているか
     n_jitsugi = 0
@@ -178,7 +202,7 @@ def main() -> int:
         text = page.read_text(encoding="utf-8") if page.is_file() else ""
         if not text:
             errors.append(f"一問一答 {r['id']}: 静的ページがありません")
-        elif "間違えやすいポイント" not in text or _snippet(r["explanation_correct"]) not in text:
+        elif "間違えやすいポイント" not in text or not _exp_shown(text, r["explanation_correct"]):
             errors.append(f"一問一答 {r['id']}: 検証済みの解説がそのまま表示されていません")
 
     # FP3級 実践演習（tools/review_fp3_practice.py が生成・検証。要約が空の行＝検証済み）
@@ -210,7 +234,7 @@ def main() -> int:
         text = page.read_text(encoding="utf-8") if page.is_file() else ""
         if not text:
             errors.append(f"実践演習 第{r['question_no']}問: 静的ページがありません")
-        elif "覚え方・注意点" not in text or _snippet(r["explanation_correct"]) not in text:
+        elif "覚え方・注意点" not in text or not _exp_shown(text, r["explanation_correct"]):
             errors.append(f"実践演習 第{r['question_no']}問: 検証済みの解説がそのまま表示されていません")
     r2 = subprocess.run([sys.executable, "tools/review_fp3_practice.py", "--check"], cwd=ROOT,
                         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
@@ -229,7 +253,7 @@ def main() -> int:
         text = page.read_text(encoding="utf-8") if page.is_file() else ""
         if not text:
             errors.append(f"FP2級 実践演習 第{r['question_no']}問: 静的ページがありません")
-        elif "覚え方・注意点" not in text or _snippet(r["explanation_correct"]) not in text:
+        elif "覚え方・注意点" not in text or not _exp_shown(text, r["explanation_correct"]):
             errors.append(f"FP2級 実践演習 第{r['question_no']}問: 検証済みの解説がそのまま表示されていません")
     r3 = subprocess.run([sys.executable, "tools/review_fp2_practice.py", "--check"], cwd=ROOT,
                         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
