@@ -26,6 +26,8 @@ alwaysApply: false
 
 記事内に独立ヒーローバナーは置かない（要点 + hub で代替）。
 
+例外（FPマスター）: 自社の有料模試（note）の文字の案内は、個別記事・過去問ページにも入れる（`docs/paid-mock-exam.md`・`tools/fp_seo_enhance.py`）。アフィリエイトの画像バナーには適用しない。
+
 ## guideIndexPicks（一覧バナー）
 
 - **3枚固定**（講座 / テキスト / 問題集）。`href` は公開済み `affiliate-*` slug へ

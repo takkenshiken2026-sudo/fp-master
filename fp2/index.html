@@ -1032,9 +1032,10 @@ details.rich-detail summary{display:none}
   .q-meta{margin-bottom:8px}
   .opts-list{gap:5px;margin-bottom:8px}
   .opt{padding:10px 12px;line-height:1.55;gap:10px}
-  .btn-next-float.show{left:auto;right:14px;width:auto;min-width:112px;max-width:none;transform:none;bottom:calc(76px + env(safe-area-inset-bottom));border-radius:999px;padding:13px 18px;display:block}
+  /* 解答中はフッターを隠す（body.is-solving）ので、次へは親指の届く右下に置く */
+  .btn-next-float.show{left:auto;right:16px;width:auto;min-width:144px;min-height:56px;max-width:none;transform:none;bottom:calc(16px + env(safe-area-inset-bottom));border-radius:999px;padding:15px 26px;font-size:17px;display:block;box-shadow:0 4px 16px rgba(0,0,0,.28)}
   .btn-next-inline.show{display:none!important}
-  #page-quiz.quiz-has-next-float{padding-bottom:calc(152px + env(safe-area-inset-bottom))}
+  #page-quiz.quiz-has-next-float{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
   #page-ichimondou{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
   #page-ichimondou.ichi-fixed-ops-page{padding-bottom:calc(180px + env(safe-area-inset-bottom))}
   .ichi-play-wrap--fixed-ops{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
@@ -1049,7 +1050,8 @@ details.rich-detail summary{display:none}
   .ichi-btn{padding:16px 0;font-size:24px}
   .ichi-result{padding:13px 14px;margin-bottom:12px;max-height:none;overflow:visible}
   .ichi-result-exp{line-height:1.8;max-height:none;overflow:visible}
-  .ichi-next-btn.show{width:100%;min-height:44px;padding:13px 16px;border-radius:var(--r);box-shadow:none;margin-bottom:8px}
+  .ichi-next-btn.show{position:fixed;left:auto;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:44;width:auto;min-width:144px;min-height:56px;padding:15px 26px;border-radius:999px;font-size:17px;box-shadow:0 4px 16px rgba(0,0,0,.28);margin:0}
+  .ichi-next-btn .next-key-hint{display:none}
   /* score */
   .score-btns{flex-direction:column}
   .score-btns .btn-primary,.score-btns .btn-ghost{width:100%;text-align:center}
@@ -4525,12 +4527,20 @@ function beginOrigQuiz(){
   gotoPage('quiz'); renderQ();
 }
 
-function beginQuiz(){
+function beginQuiz(opts){
   syncMissionPopupBaseline();
   showNextBtn(false, null);
   const pool=QUESTIONS.filter(q=>quizState.fields.includes(q.field)&&quizState.subjects.includes(pastQuestionSubject(q))&&quizState.years.includes(q.year)&&!isCsvPracticePoolQuestion(q));
   if(!pool.length){alert('選択された条件に該当する問題がありません。');return}
-  const ordered = quizState.order==='rnd' ? [...pool].sort(()=>Math.random()-.5) : [...pool];
+  let ordered = quizState.order==='rnd' ? [...pool].sort(()=>Math.random()-.5) : [...pool];
+  // 続けて解く（最初から解く）：前回の最後の問題の次から。最後まで解いたら最初に戻る
+  if(opts && opts.afterId!=null && quizState.order!=='rnd'){
+    const at=ordered.findIndex(q=>String(q.id)===String(opts.afterId));
+    const start=at+1;
+    if(at>=0 && start<ordered.length) ordered=ordered.slice(start);
+    else if(at>=0 && typeof showToast==='function') showToast('この条件の問題を最後まで解きました。最初の問題に戻ります','default',2400);
+  }
+  quizState.singleDeepLink=false;
   quizState.queue=quizState.count===0?ordered:ordered.slice(0,quizState.count);
   quizState.idx=0;quizState.sessionResults=[];quizState.scoreReplayMode=false;
   quizState.mode='past';
@@ -6048,6 +6058,7 @@ function playQuestionById(qid){
   const q=allPracticeQuestions().find(q=>q.id===qid);
   if(!q) return false;
   quizState.queue=[q];quizState.idx=0;quizState.sessionResults=[];quizState.scoreReplayMode=false;quizState.fromReview=false;quizState.mode=isAnyOrigQuestion(q)?'orig':'past';
+  quizState.singleDeepLink=true;
   gotoPage('quiz');renderQ();
   return true;
 }
@@ -6182,8 +6193,29 @@ function interruptQuiz(){
 }
 
 function continueSession() {
-  if (quizState.mode === 'orig') beginOrigQuiz();
-  else beginQuiz();
+  const mode = quizState.mode;
+  if (mode === 'orig') return beginOrigQuiz();
+  if (mode === 'weak' && typeof startWeakModeQuiz === 'function') return startWeakModeQuiz();
+  const queue = quizState.queue || [];
+  const last = queue[queue.length - 1];
+  // 問題ページの「アプリで演習する」から1問だけ解いたとき：同じ年度の次の問題から本番の順番で続ける
+  if (mode === 'past' && quizState.singleDeepLink && last && last.year != null) {
+    quizState.singleDeepLink = false;
+    quizState.years = [last.year];
+    quizState.subjects = PAST_SUBJECTS.map(s => s.id);
+    quizState.fields = FIELDS.map(f => f.id);
+    try {
+      buildYearGrid(); buildSubjectChips(); buildFieldChips();
+      PAST_SUBJECTS.forEach(s => { const el = document.getElementById('subj-' + s.id); if (el) el.classList.add('on'); });
+    } catch (e) {}
+    selCount(10); selOrder('seq');
+    return beginQuiz({ afterId: last.id });
+  }
+  // 過去問を「最初から解く」で問題数を決めて解いたとき：前回の続きの問題から出す（同じ問題を繰り返さない）
+  if (mode === 'past' && quizState.order !== 'rnd' && quizState.count > 0 && last) {
+    return beginQuiz({ afterId: last.id });
+  }
+  beginQuiz();
 }
 function retryWrongQuestions() {
   const wrong = (quizState.sessionResults || []).filter(r => !r.correct);
