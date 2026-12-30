@@ -3790,6 +3790,11 @@ function continueIchiSession() {
     fieldFilter: ichiState.fieldFilter,
     used: (ichiState.sessionResults || []).length
   } });
+  // 結果画面から問題画面へ切り替える（出題の準備だけして結果画面のままだった）
+  if (ichiState.active) {
+    gotoPage('ichimondou');
+    window.scrollTo(0, 0);
+  }
 }
 
 function formatIchiStatementLead(statement) {
