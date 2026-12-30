@@ -735,6 +735,13 @@ details.rich-detail summary{display:none}
 .score-paid-mock-strip-body{flex:1;min-width:180px}
 .score-paid-mock-strip-title{display:block;font-size:var(--fs-body);font-weight:700;color:var(--text);margin-bottom:2px;line-height:1.35}
 .score-paid-mock-strip-meta{font-size:var(--fs-caption);color:var(--text2)}
+.exp-plain{margin:2px 0 4px}
+.exp-summary{font-size:15px;line-height:1.75;font-weight:600;color:var(--text);margin:4px 0 8px;white-space:normal}
+.exp-answer{display:table;font-size:13px;font-weight:700;line-height:1.5;padding:1px 8px;margin:0 0 6px;border-radius:4px;background:var(--bg3);color:var(--text);vertical-align:1px}
+.exp-more{margin-top:2px;white-space:normal}
+.exp-more>summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--text2);padding:6px 0;list-style-position:inside}
+.exp-more-h{font-size:12px;font-weight:700;color:var(--text2);margin:10px 0 2px}
+.exp-more-body{font-size:14px;line-height:1.8;color:var(--text);margin:0;white-space:pre-line}
 .score-paid-mock-footnote{font-size:var(--fs-caption);color:var(--text2);margin-top:8px;line-height:1.55}
 .score-paid-mock-strip-cta{font-size:var(--fs-sub);font-weight:700;color:var(--paid-mock-accent);flex-shrink:0;white-space:nowrap}
 
@@ -3989,7 +3996,7 @@ function answerIchi(userAnswer) {
   badge.className = 'ichi-result-badge ' + (correct ? 'ok' : 'ng');
   badge.textContent = correct ? '✓ 正解' : '✗ 不正解';
   badge.textContent += '　（' + (q.correctAnswer ? '正解は○' : '正解は×') + '）';
-  exp.textContent = adaptExplanationForIchimondou(q.exp || '');
+  exp.innerHTML = buildPlainExp(q.exp || '', { optIdx: q.optIdx, ansIdx: q.ans, adapt: adaptExplanationForIchimondou, hideAnswer: true });
   const resultBox = document.getElementById('ichi-result');
   resultBox.className = 'ichi-result show ' + (correct ? 'ok' : 'ng');
   document.getElementById('ichi-next-btn').className = 'ichi-next-btn show';
@@ -4766,7 +4773,7 @@ function renderQScoreReplay(sr){
   const diagramHTML=q.diagram?buildDiagram(q.diagram):'';
   const kaisetsuHTML=(quizState.mode==='past'||!q.kaisetsu)?'':buildKaisetsu(q.kaisetsu,q);
   const isOrig=!!q.unit;
-  const expHTML=isOrig?buildRichExp(q.exp,q.opts,q.ans):`<div class="exp-text">${q.exp}</div>`;
+  const expHTML=buildPlainExp(q.exp,{ansIdx:q.ans});
   const yearHistHTML=(quizState.mode!=='past'&&!isAnyOrigQuestion(q)&&q.year)?buildYearHistoryHTML(q):'';
   const feedbackLabel=correct
     ? `<div class="answer-feedback correct">正解</div>`
@@ -4862,7 +4869,7 @@ function pickOpt(i){
   const diagramHTML = q.diagram ? buildDiagram(q.diagram) : '';
   const kaisetsuHTML = (quizState.mode === 'past' || !q.kaisetsu) ? '' : buildKaisetsu(q.kaisetsu, q);
   const isOrig = !!q.unit;
-  const expHTML = isOrig ? buildRichExp(q.exp, q.opts, q.ans) : `<div class="exp-text">${q.exp}</div>`;
+  const expHTML = buildPlainExp(q.exp, { ansIdx: q.ans });
   const yearHistHTML = (quizState.mode !== 'past' && !isAnyOrigQuestion(q) && q.year) ? buildYearHistoryHTML(q) : '';
   // Answer feedback text
   const feedbackLabel = correct
@@ -4993,7 +5000,7 @@ function submitInputAnswer(e){
   document.getElementById('q-result').innerHTML=`
     <div class="exp-box ${correct?'exp-correct':'exp-wrong'}">
       ${feedbackLabel}
-      <div class="exp-text">${q.exp}</div>
+      ${buildPlainExp(q.exp)}
       <div class="exp-time">解答時間: ${elapsed.toFixed(1)}s</div>
     </div>`;
   showNextBtn(true, null);
@@ -6003,6 +6010,83 @@ function toggleKsSec(i){
   const el = document.getElementById('ks-sec-'+i);
   if(el) el.classList.toggle('collapsed');
 }
+
+// ===== 解説の表示（一文の説明＋詳しい解説は折りたたみ・【】を使わない） =====
+// 解説データは「正解は3です。【正解の理由】…【ほかの選択肢】…【覚え方・注意点】…」の形。
+// 解答直後は正解と一文の説明だけを見せ、残りは「詳しい解説を見る」に入れる。
+function _expEsc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function splitExpSections(raw){
+  const text=String(raw||'').replace(/\r/g,'');
+  const at=text.indexOf('【');
+  const head=(at<0?text:text.slice(0,at)).trim();
+  const sections=[];
+  if(at>=0){
+    const re=/【([^】]+)】\s*([\s\S]*?)(?=【[^】]+】|$)/g; let m;
+    const rest=text.slice(at);
+    while((m=re.exec(rest))) sections.push({title:m[1].trim(), body:m[2].trim()});
+  }
+  return {head, sections};
+}
+/** 最初の一文と残りに分ける（かっこ・かぎかっこの中の「。」では切らない） */
+function splitFirstSentence(s){
+  s=String(s||'').trim();
+  let depth=0;
+  for(let i=0;i<s.length;i++){
+    const ch=s[i];
+    if('（(「『'.includes(ch)) depth++;
+    else if('）)」』'.includes(ch)) depth=Math.max(0,depth-1);
+    else if(ch==='。' && depth===0) return [s.slice(0,i+1).trim(), s.slice(i+1).trim()];
+  }
+  return [s,''];
+}
+/**
+ * opts.ansIdx: 正解の選択肢（0始まり） / opts.optIdx: 一問一答で文にした選択肢（0始まり）
+ * opts.adapt: 文言の置き換え（一問一答用） / opts.hideAnswer: 「正解：」を出さない（一問一答は上に表示済み）
+ */
+function buildPlainExp(raw, opts){
+  opts=opts||{};
+  // 一問一答の言い換え（adaptExplanationForIchimondou）は末尾の「。」を落とすので、元が「。」で終わる文には戻す
+  const adapt=typeof opts.adapt==='function'
+    ? (x=>{ const y=opts.adapt(x); return (/。\s*$/.test(String(x)) && y && !/[。．]$/.test(y)) ? y+'。' : y; })
+    : (x=>x);
+  const {head, sections}=splitExpSections(raw);
+  if(!sections.length) return `<div class="exp-text">${_expEsc(adapt(raw||''))}</div>`;
+  const find=title=>sections.find(s=>s.title===title);
+  const reason=find('正解の理由');
+  let summary='', details=sections.map(s=>({title:s.title, body:s.body}));
+  // 一問一答で、正解でない選択肢を文にした問題：その選択肢の説明を一文にする
+  if(opts.optIdx!=null && opts.ansIdx!=null && Number(opts.optIdx)!==Number(opts.ansIdx)){
+    const other=find('ほかの選択肢');
+    const mark='（'+(Number(opts.optIdx)+1)+'）';
+    const line=other && other.body.split('\n').find(l=>l.trim().startsWith(mark));
+    if(line) summary=splitFirstSentence(line.trim().slice(mark.length))[0];
+  }
+  if(!summary && reason){
+    const lines=reason.body.split('\n').map(l=>l.trim()).filter(Boolean);
+    if(lines.length>1 && /^（[ア-オ]）/.test(lines[0])){
+      // （ア）（イ）…ごとに正誤を説明している問題は、各行の最初の一文を並べる
+      const firsts=lines.map(l=>splitFirstSentence(l));
+      summary=firsts.map(f=>f[0]).join('\n');
+      const rest=firsts.map(f=>f[1]).filter(Boolean).join('\n');
+      details=details.map(d=>d.title==='正解の理由'?{title:d.title, body:rest}:d);
+    }else{
+      // 計算の途中式など行に分けて書かれた説明は、改行を残したまま最初の「。」までを一文とする
+      const [first, rest]=splitFirstSentence(reason.body.replace(/\n{2,}/g,'\n'));
+      summary=first;
+      details=details.map(d=>d.title==='正解の理由'?{title:d.title, body:rest}:d);
+    }
+  }
+  details=details.filter(d=>d.body && d.body.trim());
+  const ansMatch=head.match(/^正解は(.+?)です。?$/);
+  const answer=(!opts.hideAnswer && ansMatch)?`<span class="exp-answer">正解 ${_expEsc(ansMatch[1])}</span>`:'';
+  const summaryHTML=`<p class="exp-summary">${answer}${_expEsc(adapt(summary)).replace(/\n/g,'<br>')}</p>`;
+  const moreHTML=details.length
+    ? `<details class="exp-more"><summary>詳しい解説を見る</summary>${details.map(d=>`<p class="exp-more-h">${_expEsc(d.title)}</p><p class="exp-more-body">${_expEsc(adapt(d.body))}</p>`).join('')}</details>`
+    : '';
+  // 改行を保持する親（.ichi-result-exp など）でも余計な空行が出ないよう、タグの間に改行を入れない
+  return `<div class="exp-plain">${summaryHTML}${moreHTML}</div>`;
+}
+window.buildPlainExp=buildPlainExp;
 
 // ===== RICH EXPLANATION BUILDER (実践演習専用・API不使用) =====
 function buildRichExp(expText, opts, ans){
