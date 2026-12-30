@@ -981,6 +981,8 @@ def paid_mock_config(site: str) -> dict[str, str] | None:
 
 
 def paid_mock_html(cfg: dict[str, str], lead: str) -> str:
+    # 記事の本文 CSS（seo-editorial）は strong を青くするため、リンクと誤認されないよう色を固定する
+    lead = lead.replace("<strong>", '<strong style="color:#1f2328;font-weight:700">')
     meta = " · ".join(html_escape(x) for x in (cfg.get("scoreMeta"), cfg.get("priceLabel"), "note") if x)
     label = f"{cfg['modeTitle']}（有料・note{'・' + cfg['priceLabel'] if cfg.get('priceLabel') else ''}）"
     return (
@@ -1037,6 +1039,50 @@ def add_paid_mock_promos(tree: Path) -> int:
                         if pos < 0:
                             pos = base.find('<section class="q-block q-related"')
                     lead = lead_hub
+                if pos >= 0:
+                    new = base[:pos] + paid_mock_html(cfg, lead) + base[pos:]
+            if new != page:
+                p.write_text(new, encoding="utf-8")
+            if Q_PAID_MARK in new:
+                n += 1
+    return n
+
+
+# 試験ガイドの記事にも同じ案内を入れる（FAQ の直前＝本文を読み終えた位置）。
+# 合格後の進路を扱う記事（after-pass-*）は読者が受検前ではないため入れない。
+ARTICLE_PAID_EXCLUDE_PREFIX = ("after-pass-",)
+_ARTICLE_FAQ_ANCHOR = '<section class="seo-article-section" aria-labelledby="article-sec-faq">'
+_ARTICLE_INFO_ANCHOR = '<section class="seo-article-section" aria-labelledby="article-info-title">'
+
+
+def add_paid_mock_article_promos(tree: Path) -> int:
+    """試験ガイドの個別記事に有料模試の案内を入れる。戻り値: 入れたページ数。"""
+    n = 0
+    for site in ("", "fp2"):
+        adir = (tree / site if site else tree) / "articles"
+        if not adir.is_dir():
+            continue
+        cfg = paid_mock_config(site)
+        lead = ""
+        if cfg:
+            lead = (
+                f"記事で要点を押さえたら、<strong>{html_escape(cfg['scoreLead'])}</strong>"
+                "で本番前の仕上がりを確かめませんか？"
+            )
+        for p in sorted(adir.glob("*/index.html")):
+            page = p.read_text(encoding="utf-8")
+            base = _PAID_BLOCK_RE.sub("", page) if Q_PAID_MARK in page else page
+            new = base
+            if (
+                cfg
+                and not p.parent.name.startswith(ARTICLE_PAID_EXCLUDE_PREFIX)
+                and "noindex" not in base[:3000]
+            ):
+                pos = base.find(_ARTICLE_FAQ_ANCHOR)
+                if pos < 0:
+                    pos = base.find(_ARTICLE_INFO_ANCHOR)
+                if pos < 0:
+                    pos = base.find("</article>")
                 if pos >= 0:
                     new = base[:pos] + paid_mock_html(cfg, lead) + base[pos:]
             if new != page:
@@ -1190,6 +1236,7 @@ def process_tree(tree: Path) -> dict[str, int]:
     stats["q_law"] = add_law_change_notes(tree)
     stats["q_source"] = add_source_notes(tree)
     stats["q_paid"] = add_paid_mock_promos(tree)
+    stats["a_paid"] = add_paid_mock_article_promos(tree)
     canon = canonical_paths(tree)
     for p in iter_html(tree):
         t = p.read_text(encoding="utf-8")
@@ -1221,7 +1268,7 @@ def apply_all() -> None:
         s = process_tree(tree)
         label = "public_site" if tree == PUBLIC else "リポジトリ直下"
         print(
-            f"  {label}: アプリ {s['spa']} 件・用語 {s['terms']} ページ・問題（用語リンク {s['q_links']}／論点名 {s['q_topic']}／法改正の注記 {s['q_law']}／出典 {s['q_source']}／有料模試の案内 {s['q_paid']}）"
+            f"  {label}: アプリ {s['spa']} 件・用語 {s['terms']} ページ・問題（用語リンク {s['q_links']}／論点名 {s['q_topic']}／法改正の注記 {s['q_law']}／出典 {s['q_source']}／有料模試の案内 {s['q_paid']}）・記事の有料模試の案内 {s['a_paid']} ページ"
             f"・フォント {s['fonts']} ページ・内部リンク {s['links']} 箇所を処理"
         )
         if tree == PUBLIC:
@@ -1326,6 +1373,16 @@ def check() -> list[str]:
                 errors.append(f"{name}: paidMockExam が未設定なのに有料模試の案内が残っています")
             elif cfg and 'target="_blank" rel="noopener noreferrer"' not in _PAID_BLOCK_RE.search(t).group(0):
                 errors.append(f"{name}: 有料模試の案内のリンクに target/rel がありません")
+        adir = (tree / site if site else tree) / "articles"
+        if adir.is_dir():
+            missing = []
+            for f in sorted(adir.glob("*/index.html")):
+                t = f.read_text(encoding="utf-8")
+                want = bool(cfg) and not f.parent.name.startswith(ARTICLE_PAID_EXCLUDE_PREFIX) and "noindex" not in t[:3000]
+                if want != (Q_PAID_MARK in t):
+                    missing.append(f.relative_to(tree).as_posix())
+            if missing:
+                errors.append(f"有料模試の案内の有無が設定と合わない記事が {len(missing)} 件あります（例：{missing[0]}）")
     if blocking:
         errors.append(f"描画を止める Google Fonts の読み込みが {blocking} ページに残っています")
     if noncanon:
