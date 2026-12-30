@@ -1051,45 +1051,48 @@ def add_paid_mock_promos(tree: Path) -> int:
 # 試験ガイドの記事にも同じ案内を入れる（FAQ の直前＝本文を読み終えた位置）。
 # 合格後の進路を扱う記事（after-pass-*）は読者が受検前ではないため入れない。
 ARTICLE_PAID_EXCLUDE_PREFIX = ("after-pass-",)
-_ARTICLE_FAQ_ANCHOR = '<section class="seo-article-section" aria-labelledby="article-sec-faq">'
 _ARTICLE_INFO_ANCHOR = '<section class="seo-article-section" aria-labelledby="article-info-title">'
+# 試験ガイドの記事と用語ページ：（種類, フォルダ, ファイル, 「よくある質問」の見出し id, リード文の書き出し）
+PAID_EDITORIAL_KINDS = (
+    ("articles", "articles", "*/index.html", "article-sec-faq", "記事で要点を押さえたら、"),
+    ("terms", "terms", "g-*.html", "term-sec-faq", "用語を確認したら、"),
+)
 
 
-def add_paid_mock_article_promos(tree: Path) -> int:
-    """試験ガイドの個別記事に有料模試の案内を入れる。戻り値: 入れたページ数。"""
-    n = 0
+def _paid_excluded(kind: str, p: Path) -> bool:
+    return kind == "articles" and p.parent.name.startswith(ARTICLE_PAID_EXCLUDE_PREFIX)
+
+
+def add_paid_mock_article_promos(tree: Path) -> dict[str, int]:
+    """試験ガイドの個別記事・用語ページに有料模試の案内を入れる。戻り値: 種類ごとの入れたページ数。
+
+    位置は「よくある質問」の直前（本文を読み終えた位置）。noindex のページには入れない。
+    """
+    counts = {kind: 0 for kind, *_ in PAID_EDITORIAL_KINDS}
     for site in ("", "fp2"):
-        adir = (tree / site if site else tree) / "articles"
-        if not adir.is_dir():
-            continue
+        sdir = tree / site if site else tree
         cfg = paid_mock_config(site)
-        lead = ""
-        if cfg:
-            lead = (
-                f"記事で要点を押さえたら、<strong>{html_escape(cfg['scoreLead'])}</strong>"
-                "で本番前の仕上がりを確かめませんか？"
-            )
-        for p in sorted(adir.glob("*/index.html")):
-            page = p.read_text(encoding="utf-8")
-            base = _PAID_BLOCK_RE.sub("", page) if Q_PAID_MARK in page else page
-            new = base
-            if (
-                cfg
-                and not p.parent.name.startswith(ARTICLE_PAID_EXCLUDE_PREFIX)
-                and "noindex" not in base[:3000]
-            ):
-                pos = base.find(_ARTICLE_FAQ_ANCHOR)
-                if pos < 0:
-                    pos = base.find(_ARTICLE_INFO_ANCHOR)
-                if pos < 0:
-                    pos = base.find("</article>")
-                if pos >= 0:
-                    new = base[:pos] + paid_mock_html(cfg, lead) + base[pos:]
-            if new != page:
-                p.write_text(new, encoding="utf-8")
-            if Q_PAID_MARK in new:
-                n += 1
-    return n
+        for kind, folder, pattern, faq_id, opener in PAID_EDITORIAL_KINDS:
+            d = sdir / folder
+            if not d.is_dir():
+                continue
+            lead = ""
+            if cfg:
+                lead = f"{opener}<strong>{html_escape(cfg['scoreLead'])}</strong>で本番前の仕上がりを確かめませんか？"
+            anchors = (f'<section class="seo-article-section" aria-labelledby="{faq_id}">', _ARTICLE_INFO_ANCHOR, "</article>")
+            for p in sorted(d.glob(pattern)):
+                page = p.read_text(encoding="utf-8")
+                base = _PAID_BLOCK_RE.sub("", page) if Q_PAID_MARK in page else page
+                new = base
+                if cfg and not _paid_excluded(kind, p) and not _is_noindex(base):
+                    pos = next((i for i in (base.find(a) for a in anchors) if i >= 0), -1)
+                    if pos >= 0:
+                        new = base[:pos] + paid_mock_html(cfg, lead) + base[pos:]
+                if new != page:
+                    p.write_text(new, encoding="utf-8")
+                if Q_PAID_MARK in new:
+                    counts[kind] += 1
+    return counts
 
 
 # ---------------------------------------------------------------------------
@@ -1236,7 +1239,8 @@ def process_tree(tree: Path) -> dict[str, int]:
     stats["q_law"] = add_law_change_notes(tree)
     stats["q_source"] = add_source_notes(tree)
     stats["q_paid"] = add_paid_mock_promos(tree)
-    stats["a_paid"] = add_paid_mock_article_promos(tree)
+    paid = add_paid_mock_article_promos(tree)
+    stats["a_paid"], stats["t_paid"] = paid["articles"], paid["terms"]
     canon = canonical_paths(tree)
     for p in iter_html(tree):
         t = p.read_text(encoding="utf-8")
@@ -1268,7 +1272,7 @@ def apply_all() -> None:
         s = process_tree(tree)
         label = "public_site" if tree == PUBLIC else "リポジトリ直下"
         print(
-            f"  {label}: アプリ {s['spa']} 件・用語 {s['terms']} ページ・問題（用語リンク {s['q_links']}／論点名 {s['q_topic']}／法改正の注記 {s['q_law']}／出典 {s['q_source']}／有料模試の案内 {s['q_paid']}）・記事の有料模試の案内 {s['a_paid']} ページ"
+            f"  {label}: アプリ {s['spa']} 件・用語 {s['terms']} ページ・問題（用語リンク {s['q_links']}／論点名 {s['q_topic']}／法改正の注記 {s['q_law']}／出典 {s['q_source']}／有料模試の案内 {s['q_paid']}）・有料模試の案内（記事 {s['a_paid']}／用語 {s['t_paid']} ページ）"
             f"・フォント {s['fonts']} ページ・内部リンク {s['links']} 箇所を処理"
         )
         if tree == PUBLIC:
@@ -1373,16 +1377,19 @@ def check() -> list[str]:
                 errors.append(f"{name}: paidMockExam が未設定なのに有料模試の案内が残っています")
             elif cfg and 'target="_blank" rel="noopener noreferrer"' not in _PAID_BLOCK_RE.search(t).group(0):
                 errors.append(f"{name}: 有料模試の案内のリンクに target/rel がありません")
-        adir = (tree / site if site else tree) / "articles"
-        if adir.is_dir():
+        for kind, folder, pattern, _faq, _op in PAID_EDITORIAL_KINDS:
+            d = (tree / site if site else tree) / folder
+            if not d.is_dir():
+                continue
             missing = []
-            for f in sorted(adir.glob("*/index.html")):
+            for f in sorted(d.glob(pattern)):
                 t = f.read_text(encoding="utf-8")
-                want = bool(cfg) and not f.parent.name.startswith(ARTICLE_PAID_EXCLUDE_PREFIX) and "noindex" not in t[:3000]
+                want = bool(cfg) and not _paid_excluded(kind, f) and not _is_noindex(t)
                 if want != (Q_PAID_MARK in t):
                     missing.append(f.relative_to(tree).as_posix())
             if missing:
-                errors.append(f"有料模試の案内の有無が設定と合わない記事が {len(missing)} 件あります（例：{missing[0]}）")
+                label = "記事" if kind == "articles" else "用語ページ"
+                errors.append(f"有料模試の案内の有無が設定と合わない{label}が {len(missing)} 件あります（例：{missing[0]}）")
     if blocking:
         errors.append(f"描画を止める Google Fonts の読み込みが {blocking} ページに残っています")
     if noncanon:
