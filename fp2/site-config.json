@@ -162,13 +162,13 @@
     ]
   },
   "paidMockExam": {
-    "_note": "note の有料予想模試への導線（docs/paid-mock-exam.md）。url は商品記事の URL にする（tools/set_paid_mock_exam_url.py）。priceLabel・scoreMeta は note の商品と一致させ、未確認なら空のまま（空なら価格・形式は表示しない）。",
-    "url": "https://note.com/shikaku_master",
-    "modeTitle": "FP2級 予想模試",
-    "modePurpose": "本番形式で実力を確認したい",
-    "priceLabel": "",
-    "scoreMeta": "",
-    "scoreLead": "本番形式の予想模試",
-    "footnote": "※ note で販売する有料コンテンツです。サイト内の無料演習とは別の商品です。価格・内容は note のページでご確認ください。"
+    "_note": "note の有料予想模試への導線（docs/paid-mock-exam.md）。内容・価格は note の商品ページ（2026-12-30 確認）と一致させる。URL の差し替えは tools/set_paid_mock_exam_url.py。",
+    "url": "https://note.com/shikaku_master/n/ncb7c07ffe491",
+    "modeTitle": "FP2級 直前対策模試（全3回）",
+    "modePurpose": "本番と同じ形式・時間で実力を確認したい",
+    "priceLabel": "¥980",
+    "scoreMeta": "PDF・3回分・全345問",
+    "scoreLead": "本番と同じ問題数・制限時間の模試",
+    "footnote": "※ note で販売する有料コンテンツ（¥980・PDF）です。サイト内の無料演習とは別の商品で、問題はすべてオリジナルです。"
   }
 }

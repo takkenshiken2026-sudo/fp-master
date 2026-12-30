@@ -981,7 +981,6 @@ def paid_mock_config(site: str) -> dict[str, str] | None:
 
 
 def paid_mock_html(cfg: dict[str, str], lead: str) -> str:
-    price = f" {html_escape(cfg['priceLabel'])}" if cfg.get("priceLabel") else ""
     meta = " · ".join(html_escape(x) for x in (cfg.get("scoreMeta"), cfg.get("priceLabel"), "note") if x)
     label = f"{cfg['modeTitle']}（有料・note{'・' + cfg['priceLabel'] if cfg.get('priceLabel') else ''}）"
     return (
@@ -992,7 +991,7 @@ def paid_mock_html(cfg: dict[str, str], lead: str) -> str:
         'style="display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;padding:.75rem .9rem;border:1px solid #e0a39c;'
         'border-radius:8px;background:#fff;text-decoration:none;color:inherit">'
         f'<span style="font-size:.72rem;font-weight:700;background:{PAID_ACCENT};color:#fff;padding:.15rem .5rem;'
-        f'border-radius:4px;letter-spacing:.04em">有料{price}</span>'
+        f'border-radius:4px;letter-spacing:.04em">有料</span>'
         '<span style="flex:1;min-width:10rem">'
         f'<span style="display:block;font-weight:700;color:#1f2328;line-height:1.4">{html_escape(cfg["modeTitle"])}</span>'
         f'<span style="display:block;font-size:.8rem;color:#5b6470">{meta}</span></span>'

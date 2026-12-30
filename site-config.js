@@ -158,10 +158,12 @@ window.SITE_CONFIG = {
     }
   ],
   "paidMockExam": {
-    "url": "https://note.com/shikaku_master",
-    "modeTitle": "FP3級 予想模試",
-    "modePurpose": "本番形式で実力を確認したい",
-    "scoreLead": "本番形式の予想模試",
-    "footnote": "※ note で販売する有料コンテンツです。サイト内の無料演習とは別の商品です。価格・内容は note のページでご確認ください。"
+    "url": "https://note.com/shikaku_master/n/nc7afe5caa4f2",
+    "modeTitle": "FP3級 直前対策模試（全3回）",
+    "modePurpose": "本番と同じ形式・時間で実力を確認したい",
+    "priceLabel": "¥980",
+    "scoreMeta": "PDF・3回分・学科60問＋実技",
+    "scoreLead": "本番と同じ問題数・制限時間の模試",
+    "footnote": "※ note で販売する有料コンテンツ（¥980・PDF）です。サイト内の無料演習とは別の商品で、問題はすべてオリジナルです。"
   }
 };
