@@ -975,8 +975,6 @@ def paid_mock_config(site: str) -> dict[str, str] | None:
     cfg = {k: str(v).strip() for k, v in raw.items() if isinstance(v, str) and not k.startswith("_")}
     cfg.setdefault("modeTitle", "予想模試")
     cfg.setdefault("scoreLead", "本番形式の予想模試")
-    if not cfg.get("footnote"):
-        cfg["footnote"] = "※ note で販売する有料コンテンツです。サイト内の無料演習とは別の商品です。"
     return cfg
 
 
@@ -998,8 +996,12 @@ def paid_mock_html(cfg: dict[str, str], lead: str) -> str:
         f'<span style="display:block;font-weight:700;color:#1f2328;line-height:1.4">{html_escape(cfg["modeTitle"])}</span>'
         f'<span style="display:block;font-size:.8rem;color:#5b6470">{meta}</span></span>'
         f'<span style="font-size:.88rem;font-weight:700;color:{PAID_ACCENT};white-space:nowrap">詳細 ↗</span></a>'
-        f'<p style="margin:.55rem 0 0;font-size:.78rem;line-height:1.6;color:#5b6470">{html_escape(cfg["footnote"])}</p>'
-        "</aside>\n  "
+        + (
+            f'<p style="margin:.55rem 0 0;font-size:.78rem;line-height:1.6;color:#5b6470">{html_escape(cfg["footnote"])}</p>'
+            if cfg.get("footnote")
+            else ""
+        )
+        + "</aside>\n  "
     )
 
 
