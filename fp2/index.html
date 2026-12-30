@@ -3496,6 +3496,8 @@ function getBaseQuestionById(id) {
 /** 出題用プール：分野で絞ったうえで全件をシャッフル（セッション開始時・各周回の頭で順序を変える） */
 function isIchiConvertibleQuestion(q) {
   const stem = String(q && q.text ? q.text : '');
+  // 資料（表・図）を見ないと解けない問題は、一問一答の画面に資料を出さないため除く（4択の演習では出題する）
+  if (q && q.materialsHtml) return false;
   const opts = Array.isArray(q && q.opts) ? q.opts.map(o => String(o || '').trim()) : [];
   // 個数問題・組合せ問題は、選択肢が「正しい記述は二つ」等になり、○×の一文として成立しにくい。
   if (/いくつあるか|何個|個数|組合せ|組み合わせ/.test(stem)) return false;
@@ -3580,12 +3582,77 @@ function adaptStemMcInstructionsForIchimondou(text){
 function composeIchiJudgementStatement(baseQ, optIdx){
   const opt=(baseQ.opts&&baseQ.opts[optIdx]!=null)?String(baseQ.opts[optIdx]).trim():'';
   const stemRaw=(baseQ.text||'').trim();
+  // 「〜に関する次の記述のうち、最も不適切なものはどれか」の問題は、選択肢がそれだけで一つの記述なので、選択肢をそのまま○×の文にする
+  const fromList=stemRaw?composeIchiFromStatementList(formatExamQuestionBodyText(stemRaw), opt):null;
+  if(fromList) return fromList;
+  // 「〜の控除額として、最も適切なものはどれか」→「〜の控除額は、８万円である。」
+  const fromAs=stemRaw?composeIchiFromAsQuestion(formatExamQuestionBodyText(stemRaw), opt):null;
+  if(fromAs) return fromAs;
   const stem=stemRaw?adaptStemMcInstructionsForIchimondou(formatExamQuestionBodyText(stemRaw)).trim():'';
   if(!stem) return normalizeIchiOptionAsSentence(opt);
   if(!opt) return stem;
   const norm=s=>s.replace(/[\s　\r\n]+/g,'');
   if(norm(opt).length > 12 && norm(stem).includes(norm(opt))) return normalizeIchiOptionAsSentence(stem);
+  // 空欄（　）のある問題は、空欄に選択肢を入れて一文にする（「（　）である、『109万円』という記述は正しい」を避ける）
+  const filled=fillIchiBlanks(stem,opt);
+  // 資料の行が続くとき（改行あり）は、最後の行に「。」を足さない
+  if(filled) return /\n/.test(filled) ? filled.trim() : normalizeIchiOptionAsSentence(filled);
   return buildIchiJudgementSentence(stem,opt);
+}
+
+/**
+ * 「（前提）〜に関する次の記述のうち、最も適切なものはどれか。なお、…」→「（前提）選択肢。」＋なお書き。
+ * 前提（「〜の場合、」など）となお書き・資料は残し、「〜に関する」の見出しと問いの部分だけを外す。当てはまらなければ null
+ */
+function composeIchiFromStatementList(stemText, opt){
+  const s=String(stemText||'').trim();
+  const o=String(opt||'').trim();
+  if(!s || !o) return null;
+  const m=s.match(/^([\s\S]*?)次の(?:各)?(?:記述|文章|説明)(?:のうち|について|の中から)[^。]*?(?:どれか|選びなさい)[。．]?([\s\S]*)$/);
+  if(!m) return null;
+  let lead=m[1].trim();
+  // 末尾の「〜に関する」「〜について」などの見出し部分は外す（その前の「〜の場合、」などの前提は残す）
+  if(/(?:に関する|についての|に関して|について|における|に係る|に関わる|の)$/.test(lead)){
+    const cut=Math.max(lead.lastIndexOf('、'), lead.lastIndexOf('。'));
+    lead=cut>=0 ? lead.slice(0,cut+1) : '';
+  }
+  const rest=m[2].trim().replace(/各選択肢において、?/g,'').replace(/^なお、\s*(?=[。．]|$)/,'').trim();
+  const body=normalizeIchiOptionAsSentence(o);
+  return (lead ? lead.replace(/。$/,'。\n') : '') + body + (rest ? '\n\n' + rest : '');
+}
+
+/** 「（前提）〜として、最も適切なものはどれか。なお、…」→「（前提）〜は、選択肢である。」＋なお書き。当てはまらなければ null */
+function composeIchiFromAsQuestion(stemText, opt){
+  const s=String(stemText||'').trim();
+  const o=String(opt||'').trim().replace(/[。．\s　]+$/,'');
+  if(!s || !o) return null;
+  const m=s.match(/^([\s\S]*?)として[、,]?[ 　]*(?:最も)?(?:不適切な|適切な|妥当な|正しい|誤っている)(?:もの|数値|金額)?(?:はどれか|を選びなさい)[。．]?([\s\S]*)$/);
+  if(!m || !m[1].trim()) return null;
+  const rest=m[2].trim().replace(/各選択肢において、?/g,'');
+  const tail=/(?:である|となる|となります|です|ます|できる|できない|ない)$/.test(o) ? '' : 'である';
+  return m[1].trim()+'は、'+o+tail+'。'+(rest ? '\n\n'+rest : '');
+}
+
+/** 設問文の空欄に選択肢を入れる。空欄が1つ（　）、または①②…で選択肢が「① 130万円 ② 65万円」の形のとき。入れられなければ null */
+function fillIchiBlanks(stem,opt){
+  const s=String(stem||'');
+  const o=String(opt||'').trim().replace(/[。．\s　]+$/,'');
+  if(!s || !o) return null;
+  const SINGLE=/[ 　]*[（(][ 　]*[）)][ 　]*/g;
+  const NUMBERED=/[ 　]*[（(][ 　]*([①-⑩])[ 　]*[）)][ 　]*/g;
+  const nums=[...s.matchAll(NUMBERED)].map(m=>m[1]);
+  const singles=s.match(SINGLE)||[];
+  if(nums.length){
+    if(singles.length) return null;
+    const parts={};
+    const re=/([①-⑩])[ 　]*([^①-⑩]+)/g;
+    let m;
+    while((m=re.exec(o))) parts[m[1]]=m[2].trim().replace(/[、，,\s　]+$/,'');
+    if(!nums.every(k=>parts[k])) return null;
+    return s.replace(NUMBERED,(_,k)=>parts[k]);
+  }
+  if(singles.length!==1) return null;
+  return s.replace(SINGLE,()=>o);
 }
 
 function normalizeIchiOptionAsSentence(opt){
@@ -4087,12 +4154,6 @@ function retryWrongIchi() {
   document.body.classList.add('is-solving');
   gotoPage('ichimondou');
   showIchiQuestion();
-}
-function shareIchiResultToX(){
-  const s = ichiState.score;
-  const att = ichiState.attempts;
-  const pct = att > 0 ? Math.round(s / att * 100) : 0;
-  openTwitterShareIntent(getSiteShareLabel() + `で一問一答を解きました。\n正答率 ${pct}%（${s}/${att}問）\n合格を目指して学習を続けています。`);
 }
 
 function gotoPage(id, opts){
@@ -5438,20 +5499,6 @@ function openTwitterShareIntent(bodyCore){
   params.set('text', buildTwitterShareText(bodyCore));
   window.open(`https://twitter.com/intent/tweet?${params.toString()}`,'_blank','noopener,noreferrer');
 }
-let lastSessionShareData = null;
-function buildSessionShareText(data){
-  if(!data) return getSiteShareLabel() + 'で問題演習をしました。';
-  const modeLabel = data.mode==='orig' ? '実践演習' : '過去問';
-  const line = data.pct>=80
-    ? 'この調子で合格に向けて積み上げます。'
-    : data.pct>=60
-      ? '間違えた問題を復習して、次につなげます。'
-      : '解説を読み直して、一問ずつ固めます。';
-  return getSiteShareLabel() + `で${modeLabel}を解きました。\n正答率 ${data.pct}%（${data.correct}/${data.total}問）\n${line}`;
-}
-function shareSessionResultToX(){
-  openTwitterShareIntent(buildSessionShareText(lastSessionShareData));
-}
 function getBadgeShareText(badge){
   return getSiteShareLabel() + `で「${badge.name}」バッジを獲得しました。\n${badge.desc}\n合格を目指して学習を続けています。`;
 }
@@ -6132,56 +6179,6 @@ function buildPlainExp(raw, opts){
 }
 window.buildPlainExp=buildPlainExp;
 
-// ===== RICH EXPLANATION BUILDER (実践演習専用・API不使用) =====
-function buildRichExp(expText, opts, ans){
-  // 1. 法令条文をバッジ化（民法○条、法令・制度○条など）
-  function tagLaw(t){
-    return t.replace(/（((?:[^）]{1,34}(?:法|令|規則|条例|省令|告示|規程))[^）]{0,16}?)）/g,(_,m)=>`<span class="rich-law">${m}</span>`);
-  }
-  // 2. 重要数字・期間・割合をハイライト
-  function tagNums(t){
-    return t.replace(/(\d+(?:\.\d+)?(?:年|か月|ヶ月|週間|日|%|円|万円|億円|㎡|m|条|号|割|分の\d+|以上|以下|超|未満))/g,
-      m=>`<strong class="rich-num">${m}</strong>`);
-  }
-  // 3. 「ではなく」「ではない」「ではありません」を含む文を抽出（注意ポイント）
-  function extractCautions(sentences){
-    return sentences.filter(s=>
-      /ではなく|ではない|ではありません|誤り|違い|注意|気をつけ|混同/.test(s)
-    );
-  }
-  // 文分割（。区切り）
-  const sentences = expText.split(/。/).map(s=>s.trim()).filter(Boolean);
-  const cautions = extractCautions(sentences);
-  // メイン解説（全文、装飾付き）
-  const mainText = tagNums(tagLaw(expText));
-  // 正解の根拠（最初の1〜2文を「根拠」として）
-  const reasonText = tagNums(tagLaw(sentences.slice(0,2).join('。') + '。'));
-  // 注意点（「ではなく」などを含む文）
-  const cautionHTML = cautions.length ? `
-    <div class="rich-caution">
-      <div class="rich-caution-label">注意：間違えやすいポイント</div>
-      <ul class="rich-caution-list">${cautions.map(c=>`<li>${tagNums(tagLaw(c))}。</li>`).join('')}</ul>
-    </div>` : '';
-  // 正解選択肢の確認
-  const correctOptText = opts && ans !== undefined ? `<div class="rich-correct-opt">正解：${opts[ans]}</div>` : '';
-  return `
-    <div class="rich-exp">
-      ${correctOptText}
-      <div class="rich-reason">
-        <div class="rich-label">根拠</div>
-        <div class="rich-reason-text">${reasonText}</div>
-      </div>
-      ${sentences.length > 2 ? `
-      <div class="rich-detail">
-        <details>
-          <summary class="rich-detail-summary">全文を見る</summary>
-          <div class="rich-detail-body">${mainText}</div>
-        </details>
-      </div>` : ''}
-      ${cautionHTML}
-    </div>`;
-}
-/** 1問だけを出題する（問題ページからのリンク用。復習ミッション・バッジの扱いはしない） */
 function playQuestionById(qid){
   const q=allPracticeQuestions().find(q=>q.id===qid);
   if(!q) return false;
@@ -6393,7 +6390,6 @@ function updateScoreRetryBtn(wrongCount, btnId) {
 function showScore(){
   const res=quizState.sessionResults, correct=res.filter(r=>r.correct).length;
   const pct=Math.round(correct/res.length*100);
-  lastSessionShareData={mode:quizState.mode,correct,total:res.length,pct};
   const u=getUserData(); u.sessions=u.sessions||[];u.sessions.push({date:Date.now(),correct,total:res.length,pct,mode:quizState.mode});saveUser(u);
   // session-end badge check
   const sessionNewBadges=checkAndAwardBadges({correct,sessionResults:res,u});
