@@ -1763,8 +1763,6 @@ body.is-solving .site-footer{display:none!important}
         <div class="ichi-score-btns">
           <button class="btn-primary" onclick="continueIchiSession()" style="font-size:15px;padding:13px">続けて解く</button>
           <button class="btn-ghost" id="btn-retry-wrong-ichi" onclick="retryWrongIchi()" style="display:none;font-size:15px;padding:13px">間違えた0問を復習</button>
-          <button class="btn-ghost" onclick="shareIchiResultToX()" style="font-size:15px;padding:13px">Xに投稿する</button>
-          <button class="btn-ghost" onclick="gotoPage('quiz-start')" style="font-size:15px;padding:13px">他の問題を解く</button>
         </div>
       </div>
     </div>
@@ -1824,8 +1822,6 @@ body.is-solving .site-footer{display:none!important}
         <div class="score-btns">
           <button class="btn-primary" onclick="continueSession()">続けて解く</button>
           <button class="btn-ghost" id="btn-retry-wrong" onclick="retryWrongQuestions()" style="display:none">間違えた0問を復習</button>
-          <button class="btn-ghost" onclick="shareSessionResultToX()">Xに投稿する</button>
-          <button class="btn-ghost"   onclick="gotoPage('quiz-start')">他の問題を解く</button>
         </div>
       </div>
     </div>
@@ -7990,7 +7986,8 @@ function getPaidMockExamConfig(){
     priceLabel: String(cfg.priceLabel||'').trim(),
     scoreMeta: String(cfg.scoreMeta||'').trim(),
     scoreLead: String(cfg.scoreLead||'本番形式の予想模試').trim(),
-    footnote: String(cfg.footnote||'※ note で販売する有料コンテンツです。サイト内の無料演習とは別の商品です。').trim(),
+    // 注記は任意（未設定なら出さない）
+    footnote: String(cfg.footnote||'').trim(),
   };
 }
 
