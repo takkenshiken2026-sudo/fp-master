@@ -3729,11 +3729,20 @@ function selIchiCount(n) {
   });
 }
 
-function beginIchimondouSession() {
+function beginIchimondouSession(opts) {
   const chip = document.querySelector('#ichi-field-chips .chip.on');
   const raw = chip ? chip.getAttribute('data-field') : '';
   const fieldFilter = raw === '' || raw == null ? null : raw;
-  const pool = buildIchiSourcePool(fieldFilter);
+  // 続けて解く：同じ分野なら、前回の出題順の続きから出す（直前に解いた問題をくり返さない）
+  const cont = opts && opts.continueFrom;
+  let pool;
+  if (cont && cont.pool && cont.pool.length && cont.fieldFilter === fieldFilter) {
+    const k = cont.used % cont.pool.length;
+    pool = cont.pool.slice(k).concat(cont.pool.slice(0, k));
+    if (k === 0 && cont.used > 0) pool = shuffleArray(pool);
+  } else {
+    pool = buildIchiSourcePool(fieldFilter);
+  }
   if (!pool.length) {
     alert('この分野に問題データがありません。別の分野を選んでください。');
     return;
@@ -3776,7 +3785,11 @@ function startIchimondou() {
 
 function continueIchiSession() {
   syncMissionPopupBaseline();
-  beginIchimondouSession();
+  beginIchimondouSession({ continueFrom: {
+    pool: (ichiState.sourcePool || []).slice(),
+    fieldFilter: ichiState.fieldFilter,
+    used: (ichiState.sessionResults || []).length
+  } });
 }
 
 function formatIchiStatementLead(statement) {
@@ -4519,7 +4532,7 @@ function selOrigCount(n){
   [5,10,30,0].forEach(v=>{const el=document.getElementById('ocb'+v);if(el)el.classList.toggle('on',v===n);});
 }
 
-function beginOrigQuiz(){
+function beginOrigQuiz(opts){
   syncMissionPopupBaseline();
   showNextBtn(false, null);
   const pool=getCsvOrigPracticePool();
@@ -4527,11 +4540,32 @@ function beginOrigQuiz(){
     alert('条件に該当する実践演習がありません。data/practice_questions.csv の有無・内容と、分野の選択を確認してください。');
     return;
   }
-  const ordered = shuffleArray(pool.slice());
+  // 続けて解く：このあいだに解いた問題を除く（新しく始めたときは数え直す）
+  let ordered = shuffleArray(pool.slice());
+  if(opts && opts.exclude) ordered=excludeContSeen(ordered, opts.exclude);
+  else resetContSeen();
   quizState.queue=origState.count===0?ordered:ordered.slice(0,origState.count);
   quizState.idx=0;quizState.sessionResults=[];quizState.scoreReplayMode=false;
   quizState.mode='orig';
   gotoPage('quiz'); renderQ();
+}
+
+// 「続けて解く」で続けているあいだに解いた問題（同じ問題を出さないため）。新しく始めたときは空にする
+function contSeenWithSession(){
+  const s=(quizState.contSeen instanceof Set)?quizState.contSeen:new Set();
+  (quizState.sessionResults||[]).forEach(r=>{ if(r&&r.q&&r.q.id!=null) s.add(String(r.q.id)); });
+  quizState.contSeen=s;
+  return s;
+}
+function resetContSeen(){ quizState.contSeen=new Set(); }
+/** 出題済みを除いた問題。すべて出題済みなら知らせて全体に戻す */
+function excludeContSeen(list, seen){
+  if(!(seen instanceof Set) || !seen.size) return list;
+  const rest=list.filter(q=>!seen.has(String(q.id)));
+  if(rest.length) return rest;
+  resetContSeen();
+  if(typeof showToast==='function') showToast('この条件の問題をすべて解きました。最初から出題します','default',2400);
+  return list;
 }
 
 function beginQuiz(opts){
@@ -4539,14 +4573,21 @@ function beginQuiz(opts){
   showNextBtn(false, null);
   const pool=QUESTIONS.filter(q=>quizState.fields.includes(q.field)&&quizState.subjects.includes(pastQuestionSubject(q))&&quizState.years.includes(q.year)&&!isCsvPracticePoolQuestion(q));
   if(!pool.length){alert('選択された条件に該当する問題がありません。');return}
+  const isCont=!!(opts && (opts.afterId!=null || opts.exclude));
+  if(!isCont) resetContSeen();
   let ordered = quizState.order==='rnd' ? [...pool].sort(()=>Math.random()-.5) : [...pool];
-  // 続けて解く（最初から解く）：前回の最後の問題の次から。最後まで解いたら最初に戻る
+  // 続けて解く（順番どおり）：前回最後に解答した問題の次から。最後まで解いたら最初に戻る
   if(opts && opts.afterId!=null && quizState.order!=='rnd'){
     const at=ordered.findIndex(q=>String(q.id)===String(opts.afterId));
     const start=at+1;
     if(at>=0 && start<ordered.length) ordered=ordered.slice(start);
-    else if(at>=0 && typeof showToast==='function') showToast('この条件の問題を最後まで解きました。最初の問題に戻ります','default',2400);
+    else if(at>=0){
+      resetContSeen();
+      if(typeof showToast==='function') showToast('この条件の問題を最後まで解きました。最初の問題に戻ります','default',2400);
+    }
   }
+  // 続けて解く（ランダム）：このあいだに解いた問題を除く
+  if(opts && opts.exclude && quizState.order==='rnd') ordered=excludeContSeen(ordered, opts.exclude);
   quizState.singleDeepLink=false;
   quizState.queue=quizState.count===0?ordered:ordered.slice(0,quizState.count);
   quizState.idx=0;quizState.sessionResults=[];quizState.scoreReplayMode=false;
@@ -6145,6 +6186,7 @@ function playQuestionById(qid){
   if(!q) return false;
   quizState.queue=[q];quizState.idx=0;quizState.sessionResults=[];quizState.scoreReplayMode=false;quizState.fromReview=false;quizState.mode=isAnyOrigQuestion(q)?'orig':'past';
   quizState.singleDeepLink=true;
+  resetContSeen();
   gotoPage('quiz');renderQ();
   return true;
 }
@@ -6172,6 +6214,7 @@ function reviewQ(qid){
   if(!q) return;
   syncMissionPopupBaseline();
   awardBadgeById('review_action');
+  if(typeof resetContSeen==='function') resetContSeen();
   const u=getUserData();
   quizState.queue=[q];quizState.idx=0;quizState.sessionResults=[];quizState.scoreReplayMode=false;quizState.fromReview=true;quizState.mode=isAnyOrigQuestion(q)?'orig':'past';gotoPage('quiz');renderQ();
 }
@@ -6280,10 +6323,12 @@ function interruptQuiz(){
 
 function continueSession() {
   const mode = quizState.mode;
-  if (mode === 'orig') return beginOrigQuiz();
-  if (mode === 'weak' && typeof startWeakModeQuiz === 'function') return startWeakModeQuiz();
-  const queue = quizState.queue || [];
-  const last = queue[queue.length - 1];
+  const res = quizState.sessionResults || [];
+  // 途中で中断したときも、最後に「解答した」問題の次から続ける（未解答の問題を飛ばさない）
+  const last = res.length ? res[res.length - 1].q : (quizState.queue || [])[0];
+  const seen = contSeenWithSession();
+  if (mode === 'orig') return beginOrigQuiz({ exclude: seen });
+  if (mode === 'weak' && typeof startWeakModeQuiz === 'function') return startWeakModeQuiz({ exclude: seen });
   // 問題ページの「アプリで演習する」から1問だけ解いたとき：同じ年度の次の問題から本番の順番で続ける
   if (mode === 'past' && quizState.singleDeepLink && last && last.year != null) {
     quizState.singleDeepLink = false;
@@ -6297,10 +6342,11 @@ function continueSession() {
     selCount(10); selOrder('seq');
     return beginQuiz({ afterId: last.id });
   }
-  // 過去問を「最初から解く」で問題数を決めて解いたとき：前回の続きの問題から出す（同じ問題を繰り返さない）
-  if (mode === 'past' && quizState.order !== 'rnd' && quizState.count > 0 && last) {
+  if (mode === 'past' && quizState.order !== 'rnd' && last && res.length) {
+    // 順番どおり（年度を通しで解く・問題数「全問」を含む）：最後に解答した問題の次から
     return beginQuiz({ afterId: last.id });
   }
+  if (mode === 'past') return beginQuiz({ exclude: seen });
   beginQuiz();
 }
 function retryWrongQuestions() {
@@ -7767,8 +7813,10 @@ function closeWeakMode(){
 }
 window.closeWeakMode=closeWeakMode;
 
-function startWeakModeQuiz(){
-  const {weakPool}=getWeakAnalysis();
+function startWeakModeQuiz(opts){
+  let {weakPool}=getWeakAnalysis();
+  if(opts && opts.exclude) weakPool=excludeContSeen(weakPool, opts.exclude);
+  else if(typeof resetContSeen==='function') resetContSeen();
   if(!weakPool.length){
     if(typeof showToast==='function') showToast('弱点問題が見つかりませんでした','default',2000);
     closeWeakMode();
