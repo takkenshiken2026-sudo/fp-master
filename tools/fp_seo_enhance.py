@@ -1048,6 +1048,114 @@ def add_paid_mock_promos(tree: Path) -> int:
     return n
 
 
+# ---------------------------------------------------------------------------
+# 5e. 問題ページの解説を「一文の説明＋詳しい解説（折りたたみ）」にする
+# ---------------------------------------------------------------------------
+# 正答の下の解説は、まず「正解の理由」の最初の一文だけを見せ、残り（正解の理由の続き・ほかの選択肢・
+# 覚え方など）は <details> に折りたたむ。アプリの解答後の表示（index.html の buildPlainExp）と同じ考え方。
+# 本文は HTML に残るので検索エンジンには従来どおり読まれる。
+
+Q_EXP_SUMMARY_MARK = 'class="q-exp-summary"'
+_EXP_BLOCK_RE = re.compile(
+    r'(<div class="q-exp">\n    )'
+    r'<section class="q-exp-section" aria-labelledby="q-exp-correct-h">'
+    r'(<h3 id="q-exp-correct-h" class="q-exp-h3">[^<]*</h3>)'
+    r'((?:<p class="q-exp-correct-opt">(?:(?!</p>).)*</p>)?)'
+    r'<p>((?:(?!</?p>).)*)</p></section>'
+    r'(.*?)(\n    </div>\n  </section>)',
+    re.S,
+)
+# 「本問は『不適切なもの』を選びます。」のような前置きは、答えたあとの一文としては意味がないので次の文を一文にする
+_EXP_INTRO_RE = re.compile(r"^本問は「[^」]*」を選びます。$")
+_EXP_LINE_LABEL_RE = re.compile(r"^（[ア-オ]）")
+_EXP_SUMMARY_STYLE = 'style="font-size:1.05rem;font-weight:700;line-height:1.8;margin:0 0 .6rem"'
+_EXP_MORE_STYLE = 'style="margin:.25rem 0 0"'
+_EXP_MORE_SUMMARY_STYLE = 'style="cursor:pointer;color:#5b6470;font-size:.92rem;font-weight:600;padding:.35rem 0"'
+
+
+def _exp_text(fragment: str) -> str:
+    return _html_unescape(re.sub(r"<[^>]+>", "", fragment)).strip()
+
+
+def split_first_sentence_html(s: str) -> tuple[str, str]:
+    """HTML 断片を最初の「。」（かっこの中は除く）で二つに分ける。タグの中は数えない。"""
+    s = s.strip()
+    depth = 0
+    i = 0
+    while i < len(s):
+        ch = s[i]
+        if ch == "<":
+            j = s.find(">", i)
+            i = len(s) if j < 0 else j + 1
+            continue
+        if ch in "（(「『":
+            depth += 1
+        elif ch in "）)」』":
+            depth = max(0, depth - 1)
+        elif ch == "。" and depth == 0:
+            head, tail = s[: i + 1].strip(), s[i + 1 :].strip()
+            if head.count("<a ") != head.count("</a>") or head.count("<strong") != head.count("</strong>"):
+                break  # リンクなどの途中で切れる場合は分けない
+            tail = re.sub(r"^(?:<br>\s*)+", "", tail)
+            return head, tail
+        i += 1
+    return s, ""
+
+
+def explanation_summary(body: str) -> tuple[str, str]:
+    """「正解の理由」の本文から（一文の説明, 残り）を返す。"""
+    lines = [ln.strip() for ln in re.split(r"<br>\s*", body) if ln.strip()]
+    if len(lines) >= 2 and all(_EXP_LINE_LABEL_RE.match(_exp_text(ln)) for ln in lines):
+        # （ア）（イ）…ごとに正誤を説明している問題は、各行の最初の一文
+        heads, rests = [], []
+        for ln in lines:
+            h, r = split_first_sentence_html(ln)
+            heads.append(h)
+            if r:
+                rests.append(_EXP_LINE_LABEL_RE.match(_exp_text(ln)).group(0) + r)
+        return "<br>\n".join(heads), "<br>\n".join(rests)
+    head, rest = split_first_sentence_html(body)
+    if _EXP_INTRO_RE.match(_exp_text(head)) and rest:
+        intro = head
+        head, rest = split_first_sentence_html(rest)
+        rest = f"{intro}{rest}"  # 前置きは詳しい解説の先頭に残す
+    return head, rest
+
+
+def fold_question_explanations(tree: Path) -> int:
+    """問題ページ（過去問・実践演習・一問一答）の解説を一文＋折りたたみにする。戻り値: 処理済みのページ数。"""
+    n = 0
+    for site in ("", "fp2"):
+        qdir = (tree / site if site else tree) / "q"
+        if not qdir.is_dir():
+            continue
+        for p in sorted(qdir.glob("*/*/*/index.html")) + sorted(qdir.glob("*/*/index.html")):
+            page = p.read_text(encoding="utf-8")
+            if Q_EXP_SUMMARY_MARK in page:
+                n += 1
+                continue
+            m = _EXP_BLOCK_RE.search(page)
+            if not m:
+                continue
+            open_div, h3, correct_opt, body, others, close = m.groups()
+            head, rest = explanation_summary(body)
+            if not _exp_text(head).strip():
+                continue
+            reason = (
+                f'<section class="q-exp-section" aria-labelledby="q-exp-correct-h">{h3}<p>{rest}</p></section>'
+                if rest
+                else ""
+            )
+            new = (
+                f"{open_div}{correct_opt}<p {Q_EXP_SUMMARY_MARK} {_EXP_SUMMARY_STYLE}>{head}</p>\n    "
+                f'<details class="q-exp-more" {_EXP_MORE_STYLE}><summary {_EXP_MORE_SUMMARY_STYLE}>詳しい解説を見る</summary>'
+                f"{reason}{others}\n    </details>{close}"
+            )
+            p.write_text(page[: m.start()] + new + page[m.end() :], encoding="utf-8")
+            n += 1
+    return n
+
+
 # 試験ガイドの記事にも同じ案内を入れる（FAQ の直前＝本文を読み終えた位置）。
 # 合格後の進路を扱う記事（after-pass-*）は読者が受検前ではないため入れない。
 ARTICLE_PAID_EXCLUDE_PREFIX = ("after-pass-",)
@@ -1239,6 +1347,7 @@ def process_tree(tree: Path) -> dict[str, int]:
     stats["q_law"] = add_law_change_notes(tree)
     stats["q_source"] = add_source_notes(tree)
     stats["q_paid"] = add_paid_mock_promos(tree)
+    stats["q_fold"] = fold_question_explanations(tree)
     paid = add_paid_mock_article_promos(tree)
     stats["a_paid"], stats["t_paid"] = paid["articles"], paid["terms"]
     canon = canonical_paths(tree)
@@ -1272,7 +1381,7 @@ def apply_all() -> None:
         s = process_tree(tree)
         label = "public_site" if tree == PUBLIC else "リポジトリ直下"
         print(
-            f"  {label}: アプリ {s['spa']} 件・用語 {s['terms']} ページ・問題（用語リンク {s['q_links']}／論点名 {s['q_topic']}／法改正の注記 {s['q_law']}／出典 {s['q_source']}／有料模試の案内 {s['q_paid']}）・有料模試の案内（記事 {s['a_paid']}／用語 {s['t_paid']} ページ）"
+            f"  {label}: アプリ {s['spa']} 件・用語 {s['terms']} ページ・問題（用語リンク {s['q_links']}／論点名 {s['q_topic']}／法改正の注記 {s['q_law']}／出典 {s['q_source']}／有料模試の案内 {s['q_paid']}／解説の折りたたみ {s['q_fold']}）・有料模試の案内（記事 {s['a_paid']}／用語 {s['t_paid']} ページ）"
             f"・フォント {s['fonts']} ページ・内部リンク {s['links']} 箇所を処理"
         )
         if tree == PUBLIC:

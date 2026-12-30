@@ -6071,7 +6071,9 @@ function buildPlainExp(raw, opts){
       details=details.map(d=>d.title==='正解の理由'?{title:d.title, body:rest}:d);
     }else{
       // 計算の途中式など行に分けて書かれた説明は、改行を残したまま最初の「。」までを一文とする
-      const [first, rest]=splitFirstSentence(reason.body.replace(/\n{2,}/g,'\n'));
+      let [first, rest]=splitFirstSentence(reason.body.replace(/\n{2,}/g,'\n'));
+      // 「本問は『不適切なもの』を選びます。」のような前置きは飛ばして次の一文にする
+      if(/^本問は「[^」]*」を選びます。$/.test(first) && rest) [first, rest]=splitFirstSentence(rest);
       summary=first;
       details=details.map(d=>d.title==='正解の理由'?{title:d.title, body:rest}:d);
     }
