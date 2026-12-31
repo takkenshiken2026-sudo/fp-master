@@ -22,7 +22,7 @@
 | 11-glossary_past_questions.patch | tools/glossary_past_questions.py | 用語ページの「この用語が出た過去問」の問題番号を「学科 問31」表記に |
 | 12-site-pages.patch | site-pages.css | スマホで過去問の入口ページの見出し・リード文を表示、過去問一覧の表で分野名・問題番号が隣の列に重なる不具合を修正、年度ページの「この回を通しで解く」ボタン・分野別の問題数の表の見た目 |
 | 13-site_config.patch | tools/site_config.py | 有料模試（note）の注記 `paidMockExam.footnote` を `site-config.js` へ渡す（アプリの 05番・結果画面に「有料・別商品」の注記を出すため。docs/paid-mock-exam.md） |
-| 14-site_config_grade_theme.patch | tools/site_config.py | 級ごとの色分け。`site-theme.css` の末尾に `tools/fp_grade_theme.css`（FP固有・同期対象外）を追記し、ロゴ・ヘッダー上端の帯・主要ボタン・進捗バー・表の見出しを各級の `theme.accent`（3級: 深緑 #0d5c4a / 2級: 紺 #1a4a7a）で塗る |
+| 14-site_config_grade_theme.patch | tools/site_config.py | 級ごとの色分け。`site-theme.css` の末尾に `tools/fp_grade_theme.css`（FP固有・同期対象外）を追記し、ロゴ・主要ボタン・進捗バー・表の見出しを各級の `theme.accent`（3級: 深緑 #0d5c4a / 2級: 紺 #1a4a7a）で塗る |
 
 ## テンプレ同期のあとにやること
 

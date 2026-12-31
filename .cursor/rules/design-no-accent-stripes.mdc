@@ -1,0 +1,17 @@
+---
+description: カード・枠に色の帯（縦線・横線）を付けない
+globs:
+  - "**/*.css"
+  - "**/index.html"
+  - "tools/**/*.py"
+alwaysApply: true
+---
+
+# カード・枠に色の帯を付けない
+
+**正本:** `CLAUDE.md`「デザインの禁止事項」
+
+- カード・枠・ボックス・ヘッダーに、片側だけの太い色線（`border-left: 4px solid 色`・`border-top: 3px solid 色`・`box-shadow: inset 4px 0 0 色` など）を付けない。AI で作ったような見た目になるため（運営者の指示）
+- 目立たせたいときは、地の色・四辺同じ太さの枠線・ボタン・文字の色で行う
+- 共通ファイルにある既存の色の帯は `tools/fp_grade_theme.css` の末尾で打ち消す
+- 引用（`blockquote`）の左線は例外

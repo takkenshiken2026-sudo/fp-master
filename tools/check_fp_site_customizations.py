@@ -15,6 +15,7 @@ tools/fp_site_build.py の最後に実行される。1つでも欠けていれ�
   4. アプリの解説の改行保持 CSS、public_site/ への q-materials.css の配置
   5. 級ごとの色分け（site-theme.css）と FP2級専用のファビコン・OGP 画像
   6. アクセス解析（GA4）の測定IDが FP3級・FP2級とも入っている
+  7. FP固有のファイルでカード・枠に色の帯（縦線・横線）を付けていない（CLAUDE.md）
 """
 
 from __future__ import annotations
@@ -371,6 +372,14 @@ def main() -> int:
             js_rel = Path(cfg_rel).parent / "site-analytics.js"
             if mid not in (ROOT / js_rel).read_text(encoding="utf-8"):
                 errors.append(f"{js_rel}: 測定ID {mid} が入っていません（tools/apply_site_config.py を確認）")
+    # カード・枠の色の帯（縦線・横線）の禁止（CLAUDE.md）。FP固有のファイルで新しく足していないか
+    stripe_re = re.compile(
+        r"border-(?:left|right|top|bottom)\s*:\s*[2-9]px\s+solid|inset\s+-?[2-9]px\s+0\s+0|inset\s+0\s+-?[2-9]px\s+0"
+    )
+    for rel in ("tools/fp_grade_theme.css", "tools/fp_seo_enhance.py"):
+        for i, line in enumerate((ROOT / rel).read_text(encoding="utf-8").splitlines(), 1):
+            if stripe_re.search(line):
+                errors.append(f"{rel}:{i}: カード・枠に色の帯（縦線・横線）を付けています（CLAUDE.md の禁止事項）")
     # 級ごとの色分け（tools/fp_grade_theme.css → 各 site-theme.css）とファビコン・OGP 画像
     grade_marker = "== 級ごとの色分け（FPマスター固有） =="
     theme_files = [Path("site-theme.css"), Path("fp2/site-theme.css")]
