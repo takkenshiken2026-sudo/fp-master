@@ -181,13 +181,15 @@ html .seo-editorial.seo-article-card .term-past-list .related-link {
   border-radius: var(--r);
 }
 
-/* == 過去問・実践演習の結果画面をシンプルにする（FPマスター固有・運営者の指示 2026-12-31） ==
+/* == 結果画面をシンプルにする（FPマスター固有・運営者の指示 2026-12-31） ==
+   一問一答の結果画面の「今日の目標」（#ichi-score-goal）も出さない。
    「お疲れさまでした」・励ましのコメント・今日の目標・バッジ獲得の表示を出さない。
    残すのは正答率・有料模試の案内・問題別結果・「続けて解く」「間違えた◯問を復習」。
    index.html はテンプレ同期で上書きされるため、ここで非表示にする。 */
 #page-score > .page-sub,
 #score-session-msg,
 #score-goal,
-#score-badges-earned {
+#score-badges-earned,
+#ichi-score-goal {
   display: none !important;
 }

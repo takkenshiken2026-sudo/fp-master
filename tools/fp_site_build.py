@@ -15,7 +15,7 @@ FPマスター（fp-master）の本番ビルドの入口。GitHub Actions もこ
      - 適用済みなら何もしない
      - そのまま当たらない場合は 3-way マージを試す
      - それでも当たらない場合はビルドを止める（壊れた状態で公開しない）
-  2. アプリの解説の改行保持（index.html の CSS）を確認し、消えていれば戻す
+  2. アプリの解説の改行保持（index.html の CSS）と、バッジ・レベルアップの自動のお知らせを止める処理を確認し、消えていれば戻す
   3. 図表 JSON と検証済み解説を、正本（tools/fp3_* ・ data/fp3_past_explanations/）から再生成する
   4. tools/build_all.py を実行する
   5. tools/fp_seo_enhance.py で SEO・表示速度の仕上げを生成物に適用する
@@ -50,6 +50,25 @@ SPA_CSS_FIXES = [
         r"\1\n#page-quiz .q-pdf-figure{margin:.85rem 0}\n#page-quiz .q-pdf-figure img{display:block;max-width:100%;height:auto;background:#fff}",
     ),
 ]
+
+
+# アプリ（SPA）でバッジ獲得・レベルアップの自動のお知らせ（小窓）を出さない（運営者の指示 2026-12-31）。
+# バッジ・レベル自体は付与し、「記録・分析」のバッジ一覧から開いてシェアすることはできる。
+# アプリ本体は問題データの読み込み後に実行される（app:scripts-ready）ため、その後で関数を差し替える。
+# index.html はテンプレの同期で書き換わる可能性があるため、毎回確認して入れる。
+SPA_NO_POPUPS_MARKER = "<!-- FP_NO_AUTO_POPUPS -->"
+SPA_NO_POPUPS_SCRIPT = SPA_NO_POPUPS_MARKER + """
+<script>
+/* FPマスター固有（tools/fp_site_build.py が挿入）: バッジ獲得・レベルアップの自動のお知らせを出さない */
+(function(){
+  function off(){
+    window.openLevelUpShare=function(){};
+    window.tryOpenNextBadgeEarnPopup=function(){ try{ _badgeEarnQueue.length=0; }catch(_e){} };
+  }
+  if(window.__appScriptsPending) document.addEventListener('app:scripts-ready', off); else off();
+})();
+</script>
+"""
 
 
 def run(cmd: list[str], *, check: bool = True) -> subprocess.CompletedProcess:
@@ -102,6 +121,10 @@ def ensure_spa_css() -> None:
         new, n = pattern.subn(repl, new, count=1)
         if n:
             print(f"  index.html の CSS を戻しました: {pattern.pattern}")
+    if SPA_NO_POPUPS_MARKER not in new and "</body>" in new:
+        head, _, tail = new.rpartition("</body>")
+        new = head + SPA_NO_POPUPS_SCRIPT + "</body>" + tail
+        print("  index.html にバッジ・レベルアップの自動のお知らせを止める処理を入れました")
     if new != text:
         INDEX_HTML.write_text(new, encoding="utf-8")
 

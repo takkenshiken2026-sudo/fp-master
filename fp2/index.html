@@ -8146,5 +8146,16 @@ if(typeof getUserData==='function'){
 <!-- GA4: tools/html_footer.analytics_snippet と同内容（トップ SPA） -->
 <script>window.__GA4_MEASUREMENT_ID__="G-SD8XK5LH5R";</script>
 <script defer src="site-analytics.js"></script>
+<!-- FP_NO_AUTO_POPUPS -->
+<script>
+/* FP2級マスター固有（tools/fp_site_build.py が挿入）: バッジ獲得・レベルアップの自動のお知らせを出さない */
+(function(){
+  function off(){
+    window.openLevelUpShare=function(){};
+    window.tryOpenNextBadgeEarnPopup=function(){ try{ _badgeEarnQueue.length=0; }catch(_e){} };
+  }
+  if(window.__appScriptsPending) document.addEventListener('app:scripts-ready', off); else off();
+})();
+</script>
 </body>
 </html>
