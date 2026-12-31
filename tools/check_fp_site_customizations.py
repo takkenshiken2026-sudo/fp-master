@@ -14,6 +14,7 @@ tools/fp_site_build.py の最後に実行される。1つでも欠けていれ�
   3. CSV と解説の正本（data/fp3_past_explanations/）が一致している
   4. アプリの解説の改行保持 CSS、public_site/ への q-materials.css の配置
   5. 級ごとの色分け（site-theme.css）と FP2級専用のファビコン・OGP 画像
+  6. アクセス解析（GA4）の測定IDが FP3級・FP2級とも入っている
 """
 
 from __future__ import annotations
@@ -361,6 +362,15 @@ def main() -> int:
         errors.append("q-materials.css: 資料画像（.q-pdf-figure img）の CSS がありません")
     if not re.search(r"\.ichi-result-exp\{[^}]*white-space:pre-line", index):
         errors.append("index.html: 一問一答解説（.ichi-result-exp）の改行保持 CSS がありません")
+    # アクセス解析（GA4）の測定ID。FP2級は 2026-06〜12 の間、空のため /fp2/ が計測されていなかった
+    for cfg_rel in ("site-config.json", "fp2/site-config.json"):
+        mid = str(json.loads((ROOT / cfg_rel).read_text(encoding="utf-8")).get("ga4MeasurementId") or "").strip()
+        if not re.fullmatch(r"G-[A-Za-z0-9]+", mid):
+            errors.append(f"{cfg_rel}: アクセス解析の測定ID（ga4MeasurementId）が空か不正です")
+        else:
+            js_rel = Path(cfg_rel).parent / "site-analytics.js"
+            if mid not in (ROOT / js_rel).read_text(encoding="utf-8"):
+                errors.append(f"{js_rel}: 測定ID {mid} が入っていません（tools/apply_site_config.py を確認）")
     # 級ごとの色分け（tools/fp_grade_theme.css → 各 site-theme.css）とファビコン・OGP 画像
     grade_marker = "== 級ごとの色分け（FPマスター固有） =="
     theme_files = [Path("site-theme.css"), Path("fp2/site-theme.css")]

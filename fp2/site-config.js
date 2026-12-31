@@ -4,7 +4,7 @@ window.SITE_CONFIG = {
   "examName": "ファイナンシャル・プランナー試験（FP2級）",
   "siteOrigin": "https://fp-master.jp",
   "contactUrl": "https://fp-master.jp/contact",
-  "ga4MeasurementId": "",
+  "ga4MeasurementId": "G-SD8XK5LH5R",
   "theme": {
     "accent": "#1a4a7a",
     "accentText": "#ffffff",
