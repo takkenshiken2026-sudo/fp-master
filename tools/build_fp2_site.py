@@ -29,7 +29,7 @@ SHELL_FILES = (
     "site-priority-index.js",
     "seo-editorial.css",
     "q-materials.css",  # 過去問の資料（表・図・実技の資料画像）
-    "favicon.ico",
+    # favicon.ico は FP2 級専用（generate_brand_assets.py が fp2/ に生成）のためコピーしない
     "robots.txt",
     ".nojekyll",
 )
@@ -128,16 +128,6 @@ def sync_shell_files() -> None:
         shutil.copy2(src, dst)
 
 
-def sync_brand_assets() -> None:
-    src = ROOT / "assets" / "brand"
-    if not src.is_dir():
-        return
-    dst = FP2 / "assets" / "brand"
-    if dst.is_dir():
-        shutil.rmtree(dst)
-    shutil.copytree(src, dst)
-
-
 def main() -> int:
     if str(ROOT) not in sys.path:
         sys.path.insert(0, str(ROOT))
@@ -145,7 +135,6 @@ def main() -> int:
     FP2.mkdir(parents=True, exist_ok=True)
     ensure_stub_csvs()
     sync_shell_files()
-    sync_brand_assets()
 
     py = sys.executable
     steps: list[tuple[list[str], bool]] = [
@@ -154,6 +143,11 @@ def main() -> int:
         ([py, "tools/import_fp2_glossary_catalog.py"], False),
         ([py, "tools/validate_csv.py", "--scope", "questions"], False),
         ([py, "tools/validate_practice_questions.py"], False),
+        # ファビコン・OGP 画像は fp2/assets/brand・fp2/favicon.ico の FP2 級専用のもの（紺・「FP2級」表記）を使う。
+        # 以前は FP3 級の画像をコピーしていたため、FP2 級のタブ・SNS 共有に「FP3級」の緑の画像が出ていた。
+        # 既にあれば作り直さない（日本語フォントのない環境で作ると文字化けするため）。
+        # 色や表記を変えたときは日本語フォントのある環境で次を実行して保存する:
+        #   EXAM_SITE_ROOT=fp2 PYTHONPATH=. python3 tools/generate_brand_assets.py --target fp2 --force
         ([py, "tools/generate_brand_assets.py", "--target", str(FP2.resolve())], True),
         ([py, "tools/apply_site_config.py"], False),
         ([py, "tools/csv_to_exam_site_past_js.py"], False),

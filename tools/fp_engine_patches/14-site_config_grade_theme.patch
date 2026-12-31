@@ -1,0 +1,15 @@
+diff --git a/tools/site_config.py b/tools/site_config.py
+index 906b6781..18022949 100644
+--- a/tools/site_config.py
++++ b/tools/site_config.py
+@@ -310,6 +310,10 @@ body {{
+   color: var(--accent-emphasis);
+ }}
+ """
++    # FPマスター固有: 級ごとの色分け（ロゴ・主要ボタンなどを theme.accent で塗る）
++    grade_css = Path(__file__).resolve().with_name("fp_grade_theme.css")
++    if grade_css.is_file():
++        css += "\n" + grade_css.read_text(encoding="utf-8")
+     (ROOT / "site-theme.css").write_text(css, encoding="utf-8")
+ 
+ 
