@@ -1,4 +1,5 @@
 /* == 級ごとの色分け（FPマスター固有） ==
+   （末尾に「有料模試の案内を目立たせる」も置く）
    正本: tools/fp_grade_theme.css。tools/site_config.py の write_site_theme_css() が
    site-theme.css（3級）・fp2/site-theme.css（2級）の末尾へそのまま追記する。
    色は各 site-config.json の theme.accent（3級: 深緑 / 2級: 紺）。
@@ -78,4 +79,61 @@
 .orig-banner,
 .exam-banner {
   background: var(--grade-color);
+}
+
+/* == 有料模試の案内を目立たせる（FPマスター固有） ==
+   色は全サイト共通の有料模試の赤（--paid-mock-accent: #c0392b）。級の色は使わない（docs/paid-mock-exam.md）。
+   無料モードと同じ白いカードで埋もれていたため、薄い赤の地・左端の赤い帯・赤い丸の矢印にする。 */
+.mode-card-v2.mode-card-v2--paid {
+  background: var(--paid-mock-accent-soft);
+  border-color: var(--paid-mock-accent-border);
+  box-shadow: inset 4px 0 0 var(--paid-mock-accent);
+}
+.mode-card-v2.mode-card-v2--paid:hover {
+  background: color-mix(in srgb, var(--paid-mock-accent) 16%, #ffffff);
+  border-color: var(--paid-mock-accent);
+  box-shadow: inset 4px 0 0 var(--paid-mock-accent), 0 4px 14px var(--paid-mock-accent-shadow);
+}
+.mode-num-v2.mode-num-v2--paid {
+  color: var(--paid-mock-accent);
+  font-weight: 700;
+}
+.mode-card-v2--paid .mode-arrow-v2--ext {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--paid-mock-accent);
+  color: var(--paid-mock-accent-text);
+  font-size: 14px;
+  font-weight: 700;
+}
+/* 結果画面（過去問・一問一答）の案内 */
+.score-paid-mock-strip {
+  border-color: var(--paid-mock-accent-border);
+  box-shadow: inset 4px 0 0 var(--paid-mock-accent);
+  padding-left: 20px;
+}
+.score-paid-mock-strip:hover {
+  border-color: var(--paid-mock-accent);
+  box-shadow: inset 4px 0 0 var(--paid-mock-accent), 0 4px 14px var(--paid-mock-accent-shadow);
+}
+.score-paid-mock-strip-cta {
+  background: var(--paid-mock-accent);
+  color: var(--paid-mock-accent-text);
+  padding: 7px 14px;
+  border-radius: 999px;
+}
+/* 「有料 ¥980」のタグが途中で折り返さないようにする */
+.mode-card-v2--paid .mode-paid-tag {
+  white-space: nowrap;
+}
+@media (max-width: 600px) {
+  .mode-card-v2--paid .mode-arrow-v2--ext {
+    width: 26px;
+    height: 26px;
+    font-size: 12px;
+  }
 }

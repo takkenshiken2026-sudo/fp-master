@@ -957,6 +957,7 @@ def add_source_notes(tree: Path) -> int:
 #   年度別ページ：「この回を通しで解く」の直後
 #   過去問一覧・学科／実技別・分野別：「年度・区分・分野から選ぶ」の直前
 # 文字の色は有料模試の共通色（--paid-mock-accent: #c0392b）。サイトの theme.accent は使わない。
+# 埋もれないよう、枠の左端に赤い帯、「詳細 ↗」は赤地に白文字のボタンにする（2026-12）。
 # ページ種類別 CSS の未使用ルール削除の影響を受けないよう、見た目は style 属性で持たせる。
 
 Q_PAID_MARK = 'class="q-paid-mock"'
@@ -985,7 +986,8 @@ def paid_mock_html(cfg: dict[str, str], lead: str) -> str:
     label = f"{cfg['modeTitle']}（有料・note{'・' + cfg['priceLabel'] if cfg.get('priceLabel') else ''}）"
     return (
         f'<aside {Q_PAID_MARK} aria-label="有料の予想模試のご案内" '
-        'style="margin:1.75rem 0;padding:1rem 1.1rem;border:1px solid #ebc0bb;border-radius:10px;background:#fcf1f0">'
+        'style="margin:1.75rem 0;padding:1rem 1.1rem 1rem 1.25rem;border:1px solid #e0a39c;border-left:4px solid #c0392b;'
+        'border-radius:10px;background:#fcf1f0">'
         f'<p style="margin:0 0 .6rem;font-size:.92rem;line-height:1.7;color:#1f2328">{lead}</p>'
         f'<a href="{html_escape(cfg["url"])}" target="_blank" rel="noopener noreferrer" aria-label="{html_escape(label)}" '
         'style="display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;padding:.75rem .9rem;border:1px solid #e0a39c;'
@@ -995,7 +997,8 @@ def paid_mock_html(cfg: dict[str, str], lead: str) -> str:
         '<span style="flex:1;min-width:10rem">'
         f'<span style="display:block;font-weight:700;color:#1f2328;line-height:1.4">{html_escape(cfg["modeTitle"])}</span>'
         f'<span style="display:block;font-size:.8rem;color:#5b6470">{meta}</span></span>'
-        f'<span style="font-size:.88rem;font-weight:700;color:{PAID_ACCENT};white-space:nowrap">詳細 ↗</span></a>'
+        f'<span style="font-size:.88rem;font-weight:700;color:#fff;background:{PAID_ACCENT};padding:.4rem .9rem;'
+        'border-radius:999px;white-space:nowrap">詳細 ↗</span></a>'
         + (
             f'<p style="margin:.55rem 0 0;font-size:.78rem;line-height:1.6;color:#5b6470">{html_escape(cfg["footnote"])}</p>'
             if cfg.get("footnote")
