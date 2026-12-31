@@ -13,6 +13,7 @@ tools/fp_site_build.py の最後に実行される。1つでも欠けていれ�
   2. 検証済み解説 … 過去問・一問一答の静的ページに、書いた解説がそのまま表示されている
   3. CSV と解説の正本（data/fp3_past_explanations/）が一致している
   4. アプリの解説の改行保持 CSS、public_site/ への q-materials.css の配置
+  5. 級ごとの色分け（site-theme.css）と FP2級専用のファビコン・OGP 画像
 """
 
 from __future__ import annotations
@@ -360,6 +361,19 @@ def main() -> int:
         errors.append("q-materials.css: 資料画像（.q-pdf-figure img）の CSS がありません")
     if not re.search(r"\.ichi-result-exp\{[^}]*white-space:pre-line", index):
         errors.append("index.html: 一問一答解説（.ichi-result-exp）の改行保持 CSS がありません")
+    # 級ごとの色分け（tools/fp_grade_theme.css → 各 site-theme.css）とファビコン・OGP 画像
+    grade_marker = "== 級ごとの色分け（FPマスター固有） =="
+    theme_files = [Path("site-theme.css"), Path("fp2/site-theme.css")]
+    if PUBLIC.is_dir():
+        theme_files += [Path("public_site/site-theme.css"), Path("public_site/fp2/site-theme.css")]
+    for rel in theme_files:
+        p = ROOT / rel
+        if p.is_file() and grade_marker not in p.read_text(encoding="utf-8"):
+            errors.append(f"{rel}: 級ごとの色分けの CSS がありません（tools/fp_engine_patches/14-site_config_grade_theme.patch を確認）")
+    for name in ("assets/brand/og-image.png", "assets/brand/favicon-32.png", "favicon.ico"):
+        a, b = ROOT / name, ROOT / "fp2" / name
+        if a.is_file() and b.is_file() and a.read_bytes() == b.read_bytes():
+            errors.append(f"fp2/{name}: FP3級と同じ画像です（FP2級専用の画像を tools/build_fp2_site.py の手順で作り直してください）")
     if PUBLIC.is_dir():
         if not (PUBLIC / "q-materials.css").is_file():
             errors.append("public_site/q-materials.css がありません（tools/prepare_public_site.sh の配置対象を確認）")

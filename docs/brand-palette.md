@@ -49,3 +49,17 @@ bash tools/prepare_public_site.sh   # ローカル確認時
 ```
 
 GitHub Actions デプロイ時は `ci_deploy_build.sh` が brand 生成を含む。
+
+## FPマスター（このリポジトリ）の級ごとの色
+
+| 級 | 設定ファイル | accent | 用途 |
+|----|--------------|--------|------|
+| FP3級 | `site-config.json` | `#0d5c4a`（深緑） | ロゴ・ヘッダー上端の帯・主要ボタン・進捗バー・表の見出し・ファビコン・OGP 画像 |
+| FP2級 | `fp2/site-config.json` | `#1a4a7a`（紺） | 同上 |
+
+- 色を塗る部分の正本は `tools/fp_grade_theme.css`。`tools/site_config.py`（パッチ `tools/fp_engine_patches/14-site_config_grade_theme.patch`）が各 `site-theme.css` の末尾へ追記する。
+- FP2級のファビコン・OGP 画像は `fp2/assets/brand/`・`fp2/favicon.ico` に FP2級専用のものを置く（FP3級の画像をコピーしない）。色や表記を変えたら、日本語フォントのある環境で次を実行して保存する。
+
+```bash
+EXAM_SITE_ROOT=fp2 PYTHONPATH=. python3 tools/generate_brand_assets.py --target fp2 --force
+```

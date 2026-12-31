@@ -33,3 +33,85 @@ body {
   border-color: var(--accent-border);
   color: var(--accent-emphasis);
 }
+
+/* == 級ごとの色分け（FPマスター固有） ==
+   正本: tools/fp_grade_theme.css。tools/site_config.py の write_site_theme_css() が
+   site-theme.css（3級）・fp2/site-theme.css（2級）の末尾へそのまま追記する。
+   色は各 site-config.json の theme.accent（3級: 深緑 / 2級: 紺）。
+   ロゴ・主要ボタン・進捗バー・表の見出しなど「目印になる部分」だけを級の色にし、
+   本文・家系図の線・有料模試の赤（#c0392b）は変えない。 */
+:root {
+  --grade-color: var(--accent);
+  --table-head-bg: var(--accent);
+}
+
+/* ヘッダー上端の帯（どのページでも級がひと目で分かる目印） */
+.topnav {
+  box-shadow: inset 0 3px 0 var(--grade-color);
+}
+
+/* ロゴ（ヘッダー・フッター・ログイン画面・静的ページ） */
+.topnav-logo-mark,
+.site-footer-logo-mark,
+.auth-logo-mark,
+.site-page-mark {
+  background: var(--grade-color);
+  color: var(--accent-text);
+}
+
+/* 現在のページのメニュー */
+.topnav .topnav-link.active,
+.topnav .topnav-link[aria-current="page"],
+.mobile-nav-item.active {
+  background: var(--accent-soft);
+  color: var(--accent-emphasis);
+}
+
+/* 主要ボタン・選択中の状態 */
+.btn-primary,
+.btn-auth,
+.topnav-login-btn,
+.focus-action.primary,
+.ichi-next-btn,
+.btn-next-float,
+.mission-popup-save,
+.q-index-hero-action a {
+  background: var(--grade-color);
+  color: var(--accent-text);
+}
+.focus-btn:hover,
+.focus-btn.on,
+.focus-chip.on,
+.sound-btn.on,
+.bookmark-btn.on,
+.dash-period-card .count-btn.on {
+  background: var(--grade-color);
+  border-color: var(--grade-color);
+  color: var(--accent-text);
+}
+.volume-row input {
+  accent-color: var(--grade-color);
+}
+
+/* 進捗・番号 */
+.quiz-prog-fill,
+.ichi-prog-fill,
+.level-bar-fill,
+.mode-icon-wrap-lg,
+.ks-num {
+  background: var(--grade-color);
+}
+.mode-num-v2:not(.mode-num-v2--paid) {
+  color: var(--grade-color);
+  font-weight: 700;
+}
+.mode-card-v2:hover {
+  border-color: var(--accent-hover-border);
+  background: var(--accent-hover-surface);
+}
+
+/* 帯・バナー */
+.orig-banner,
+.exam-banner {
+  background: var(--grade-color);
+}
