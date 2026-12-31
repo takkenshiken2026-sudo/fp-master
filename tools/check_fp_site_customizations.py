@@ -16,6 +16,7 @@ tools/fp_site_build.py の最後に実行される。1つでも欠けていれ�
   5. 級ごとの色分け（site-theme.css）と FP2級専用のファビコン・OGP 画像
   6. アクセス解析（GA4）の測定IDが FP3級・FP2級とも入っている
   7. FP固有のファイルでカード・枠に色の帯（縦線・横線）を付けていない（CLAUDE.md）
+  8. 過去問・実践演習の結果画面で「お疲れさま」・励まし・今日の目標・バッジを非表示にしている
 """
 
 from __future__ import annotations
@@ -380,6 +381,10 @@ def main() -> int:
         for i, line in enumerate((ROOT / rel).read_text(encoding="utf-8").splitlines(), 1):
             if stripe_re.search(line):
                 errors.append(f"{rel}:{i}: カード・枠に色の帯（縦線・横線）を付けています（CLAUDE.md の禁止事項）")
+    # 過去問・実践演習の結果画面をシンプルにする（お疲れさま・励まし・今日の目標・バッジを出さない）
+    for rel in ("site-theme.css", "fp2/site-theme.css"):
+        if "#score-session-msg,\n#score-goal," not in (ROOT / rel).read_text(encoding="utf-8"):
+            errors.append(f"{rel}: 結果画面の「お疲れさま」・今日の目標などを非表示にする CSS がありません（tools/fp_grade_theme.css）")
     # 級ごとの色分け（tools/fp_grade_theme.css → 各 site-theme.css）とファビコン・OGP 画像
     grade_marker = "== 級ごとの色分け（FPマスター固有） =="
     theme_files = [Path("site-theme.css"), Path("fp2/site-theme.css")]
